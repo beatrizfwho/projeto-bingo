@@ -20,6 +20,11 @@ export interface BingoCellProps {
 /** Carimbos mais cheios do sprite 6 x 3: os muito falhados somem atrás do número. */
 const STAMPS = [1, 3, 4, 6, 8, 10, 13, 16, 17];
 
+/** Sorteia o pincel pelo número: espalha as fontes sem trocar a cada toque na tela. */
+function usesThinBrush(value: number): boolean {
+  return (value * value * 3 + value * 3) % 13 < 6.5;
+}
+
 /** Cada número recebe sempre o mesmo carimbo, com giro e desvio de mão próprios. */
 function stampStyle(value: number): CSSProperties {
   const stamp = STAMPS[(value * 7) % STAMPS.length];
@@ -98,9 +103,9 @@ export function BingoCell({
       <span
         className={cn(
           "relative leading-none text-ink",
-          col % 2 === 0
-            ? "font-display text-[2.55rem] sm:text-6xl"
-            : "font-script text-[2.3rem] sm:text-[3.4rem]"
+          usesThinBrush(value)
+            ? "font-script text-[2.3rem] sm:text-[3.4rem]"
+            : "font-display text-[2.55rem] sm:text-6xl"
         )}
       >
         {value}

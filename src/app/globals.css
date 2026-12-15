@@ -103,6 +103,13 @@ body {
   clip-path: polygon(50% 0, 59% 17%, 76% 5%, 77% 25%, 97% 24%, 86% 42%, 100% 55%, 82% 63%, 88% 84%, 68% 79%, 59% 100%, 46% 83%, 27% 96%, 26% 76%, 4% 78%, 15% 59%, 0 45%, 18% 37%, 10% 16%, 32% 21%);
 }
 
+/* Boneco da casa livre, impresso na mesma tinta dos números */
+.boneco {
+  background-color: currentColor;
+  -webkit-mask: url("/textures/boneco.webp") center / contain no-repeat;
+  mask: url("/textures/boneco.webp") center / contain no-repeat;
+}
+
 /* Carimbo gasto: 18 marcas reais num sprite 6 x 3, usado como máscara */
 .carimbo {
   background-color: #f23c28;
