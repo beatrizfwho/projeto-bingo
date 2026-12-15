@@ -8,20 +8,20 @@ export function WelcomeSection() {
         <span className="block font-display text-[4.6rem] text-riso-blue sm:text-8xl">
           gritar
         </span>
-        <span className="block -rotate-2 font-display text-[6.2rem] text-riso-red sm:text-[9rem]">
+        <span className="block -rotate-2 font-display text-[min(6.2rem,25vw)] text-riso-red sm:text-[9rem]">
           Bingo?
         </span>
       </h1>
 
       <div
         aria-hidden="true"
-        className="absolute right-1 bottom-3 h-32 w-32 rotate-6 sm:top-8 sm:right-8 sm:bottom-auto sm:h-56 sm:w-56"
+        className="absolute right-2 bottom-3 h-36 w-36 sm:top-10 sm:right-10 sm:bottom-auto sm:h-72 sm:w-72"
       >
-        <span className="splash absolute inset-0 bg-ink" />
-        <span className="absolute inset-[13%] bg-[url(/textures/gato.webp)] bg-contain bg-center bg-no-repeat" />
+        <span className="splash absolute -inset-[7%] -rotate-6 bg-ink" />
+        <span className="absolute inset-[4%] bg-[url(/textures/gato-megafone.webp)] bg-contain bg-center bg-no-repeat" />
       </div>
 
-      <p className="mt-4 max-w-md text-lg leading-snug max-sm:pr-28 text-ink">
+      <p className="mt-4 max-w-md text-lg leading-snug max-sm:pr-36 text-ink">
         Cadastre sua cartela de papel por foto ou digitando os números, e
         carimbe cada bola sorteada aqui na tela.
       </p>
