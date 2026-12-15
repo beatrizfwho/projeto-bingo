@@ -1,26 +1,151 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Papel e Jornal */
+  --paper-bg: #f1e9d8;
+  --paper-card: #faf6ec;
+  --paper-aged: #e8dec8;
+
+  /* Tintas Riso / Cartaz Brasileiro */
+  --ink: #1a1816;
+  --ink-soft: #524b42;
+  --ink-muted: #7a7165;
+
+  /* Cores de Impressão e Carimbo */
+  --riso-blue: #1e4db7;
+  --riso-blue-dark: #15398c;
+  --riso-red: #d93829;
+  --riso-red-dark: #b4281b;
+  --riso-yellow: #f4c430;
+  --riso-green: #7bc496;
+  --riso-green-ink: #1f7a47;
+  --riso-pink: #f29a9a;
+  --riso-sky: #7cb4eb;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper-bg);
+  --color-paper-card: var(--paper-card);
+  --color-paper-aged: var(--paper-aged);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-riso-blue: var(--riso-blue);
+  --color-riso-blue-dark: var(--riso-blue-dark);
+  --color-riso-red: var(--riso-red);
+  --color-riso-red-dark: var(--riso-red-dark);
+  --color-riso-yellow: var(--riso-yellow);
+  --color-riso-green: var(--riso-green);
+  --color-riso-green-ink: var(--riso-green-ink);
+  --color-riso-pink: var(--riso-pink);
+  --color-riso-sky: var(--riso-sky);
+
+  --font-sans: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), "Archivo Black", Impact, sans-serif;
+  --font-mono: var(--font-space-mono), "Space Mono", monospace;
+  --font-script: var(--font-caveat), "Caveat", cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: var(--paper-bg);
+  color: var(--ink);
+  font-family: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Textura sutil de papel jornal amassado + grão de impressão */
+.paper-canvas {
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, 0.45) 0%, transparent 48%),
+    radial-gradient(ellipse at 85% 28%, rgba(168, 146, 110, 0.14) 0%, transparent 45%),
+    linear-gradient(128deg, transparent 38%, rgba(26, 24, 22, 0.03) 40%, rgba(255, 255, 255, 0.22) 41.5%, transparent 44%),
+    linear-gradient(218deg, transparent 58%, rgba(26, 24, 22, 0.025) 60%, rgba(255, 255, 255, 0.18) 61.5%, transparent 64%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+/* Folha de papel impressa com borda de tinta e sombra dura */
+.print-sheet {
+  background-color: var(--paper-card);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+.print-sheet-sm {
+  background-color: var(--paper-card);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Efeito carimbo (dauber / selo de tinta) */
+.stamp-badge {
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Faixa de marca-texto / marcador */
+.marker-highlight {
+  background-image: linear-gradient(
+    transparent 55%,
+    rgba(244, 196, 48, 0.65) 55%,
+    rgba(244, 196, 48, 0.65) 92%,
+    transparent 92%
+  );
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@keyframes stamp-press {
+  0% {
+    transform: scale(1.28) rotate(-8deg);
+    opacity: 0.45;
+  }
+  60% {
+    transform: scale(0.95) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes ticket-drop {
+  0% {
+    transform: translateY(-6px) scale(0.97);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-stamp {
+  animation: stamp-press 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-celebrate {
+  animation: ticket-drop 240ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

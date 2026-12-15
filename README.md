@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bingo!
 
-## Getting Started
+Aplicação web **mobile-first** para acompanhar partidas de bingo físico de 75 números (cartela 5×5 com casa central livre). Permite cadastrar cartelas por **preenchimento manual** ou **leitura assistida por fotografia (OCR)** e marcar/desmarcar números com persistência local automática.
 
-First, run the development server:
+## Como instalar e rodar
+
+Pré-requisitos: Node.js 20+ e npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000) no navegador.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Para gerar e rodar a versão de produção:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## Como testar e validar
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test      # executa os testes unitários (Vitest)
+npm run lint  # executa o ESLint
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estrutura de pastas
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+src/
+├── app/
+│   ├── layout.tsx               # Layout global, fonte Nunito, viewport e metadados PWA
+│   ├── page.tsx                 # Dashboard inicial (/)
+│   ├── manifest.ts              # Web App Manifest nativo do Next.js
+│   ├── globals.css              # Tokens da paleta, animações e prefers-reduced-motion
+│   └── cartela/
+│       ├── nova/page.tsx        # Fluxo de cadastro manual, edição e scanner por foto
+│       └── [id]/page.tsx        # Tela de acompanhamento da partida
+├── components/
+│   ├── layout/                  # Header e BottomNavigation
+│   ├── home/                    # WelcomeSection, NewCardButton, RecentCards, HomeDashboard
+│   ├── bingo/                   # BingoCard, BingoCell, CardProgress, BingoGameScreen
+│   ├── manual/                  # ManualCardForm (grade 5×5 + seleção rápida por coluna)
+│   ├── scanner/                 # ImagePicker, CornerAdjuster, ScanProgress, ScanReview, CardScannerFlow
+│   ├── cards/                   # NewCardFlow
+│   └── ui/                      # Button, Modal, EmptyState, Toast
+├── features/
+│   ├── cards/                   # card.types.ts, card.utils.ts, card.storage.ts + testes
+│   ├── game/                    # game.types.ts, game.utils.ts + testes
+│   └── scanner/                 # scanner.service.ts, scanner.utils.ts + testes
+├── hooks/                       # useBingoCards.ts, useBingoGame.ts, useWakeLock.ts
+└── lib/                         # utils.ts + testes
+```
 
-## Deploy on Vercel
+## Decisões técnicas importantes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Persistência local isolada e versionada:** todos os acessos ao `localStorage` ficam encapsulados em `src/features/cards/card.storage.ts` sob a chave `bingo:v1:cards`, com validação estrutural (type guard) contra JSON corrompido, tratamento de falhas de escrita e sincronização entre abas via evento `storage`.
+- **Ordem de marcação preservada:** `markedNumbers` mantém a ordem exata das marcações. Desmarcar um número do meio da lista remove apenas aquela entrada, preservando o "último número marcado" e o botão "Desfazer".
+- **Detecção extensível de vitória:** linhas, colunas e diagonais são definidas como padrões declarativos em `STANDARD_LINE_PATTERNS` (`src/features/game/game.utils.ts`), facilitando adicionar novas modalidades (como cantos ou quadra) no futuro.
+- **Scanner assistido com homografia 2D:** em vez de detecção automática frágil de bordas, o usuário ajusta os 4 cantos da cartela por toque (`CornerAdjuster`). O app aplica correção de perspectiva via Canvas, normaliza contraste com limiarização adaptativa e reutiliza um único worker do `tesseract.js` para ler as 24 células.
+- **PWA nativo:** configurado via `src/app/manifest.ts` com ícones 192×192, 512×512, maskable e `apple-touch-icon`, além de `viewport-fit=cover` e `safe-area-inset-*`.
+- **Compatibilidade Turbopack no Windows/Node 24:** `experimental.turbopackPluginRuntimeStrategy: "forceWorkerThreads"` foi habilitado em `next.config.ts` para evitar falhas de loopback TCP em ambientes restritos.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Limitações conhecidas
+
+- **Precisão do OCR:** fotos com baixa iluminação, reflexo, desfoque ou fontes estilizadas podem gerar erros de leitura. Por isso, o fluxo é **assistido**: células fora do intervalo, duplicadas, vazias ou de baixa confiança são destacadas em amarelo com ícone de alerta para revisão obrigatória antes de salvar.
+- **Suporte offline:** esta versão entrega instalação na tela inicial via `manifest.ts`, mas não inclui Service Worker para cache offline. É necessária conexão com a internet para carregar a aplicação e, especialmente, na primeira utilização do scanner OCR (download dos arquivos de idioma do Tesseract.js).
+- **Armazenamento local:** as cartelas ficam salvas apenas no navegador do dispositivo atual; limpar os dados do site apaga as cartelas cadastradas.
+- **Recursos de hardware:** `Wake Lock API` e `navigator.vibrate` dependem do suporte do navegador/sistema operacional (por exemplo, iOS Safari não suporta vibração web) e operam com fallback silencioso.
