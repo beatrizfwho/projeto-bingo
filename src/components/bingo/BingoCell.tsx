@@ -14,7 +14,8 @@ export interface BingoCellProps {
   isMarked: boolean;
   isInCompletedLine: boolean;
   isLastMarked: boolean;
-  onToggle?: (value: number) => void;
+  /** Sem onMark, a casa é só leitura. */
+  onMark?: (value: number) => void;
 }
 
 /** Carimbos mais cheios do sprite 6 x 3: os muito falhados somem atrás do número. */
@@ -45,7 +46,7 @@ export function BingoCell({
   isMarked,
   isInCompletedLine,
   isLastMarked,
-  onToggle,
+  onMark,
 }: BingoCellProps) {
   const lines = cn(
     "border-ink/55",
@@ -68,19 +69,14 @@ export function BingoCell({
     );
   }
 
-  return (
-    <button
-      type="button"
-      onClick={() => onToggle?.(value)}
-      aria-pressed={isMarked}
-      aria-label={`${columnLetter} ${value}, ${isMarked ? "marcado" : "não marcado"}`}
-      className={cn(
-        "relative isolate flex aspect-square min-h-11 w-full cursor-pointer items-center justify-center transition-colors duration-100 select-none",
-        "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-riso-blue",
-        lines,
-        isInCompletedLine ? "bg-riso-yellow/80" : "hover:bg-riso-yellow/25"
-      )}
-    >
+  const cellClass = cn(
+    "relative isolate flex aspect-square w-full items-center justify-center select-none",
+    lines,
+    isInCompletedLine && "bg-riso-yellow/80"
+  );
+
+  const content = (
+    <>
       {isMarked && (
         <span
           aria-hidden="true"
@@ -104,12 +100,32 @@ export function BingoCell({
         className={cn(
           "relative leading-none text-ink",
           usesThinBrush(value)
-            ? "font-script text-[2.3rem] sm:text-[3.4rem]"
-            : "font-display text-[2.55rem] sm:text-6xl"
+            ? "font-script text-[11.2cqw]"
+            : "font-display text-[12.4cqw]"
         )}
       >
         {value}
       </span>
+    </>
+  );
+
+  if (!onMark) return <div className={cellClass}>{content}</div>;
+
+  return (
+    <button
+      type="button"
+      // Casa carimbada não responde ao toque: quem desfaz é o botão Desfazer
+      onClick={() => !isMarked && onMark(value)}
+      aria-pressed={isMarked}
+      aria-disabled={isMarked}
+      aria-label={`${columnLetter} ${value}, ${isMarked ? "marcado" : "não marcado"}`}
+      className={cn(
+        cellClass,
+        "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-riso-blue",
+        isMarked ? "cursor-default" : "cursor-pointer hover:bg-riso-yellow/25"
+      )}
+    >
+      {content}
     </button>
   );
 }

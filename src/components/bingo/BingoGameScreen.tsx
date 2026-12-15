@@ -1,22 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
-  BellRing,
   Pencil,
   RotateCcw,
   Sparkles,
-  Trophy,
   Undo2,
 } from "lucide-react";
 import { useBingoGame } from "@/hooks/useBingoGame";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { formatBingoCall } from "@/features/game/game.utils";
+import { takeUndoTip } from "@/features/game/undoTip";
 import { BingoCardBoard } from "./BingoCard";
-import { CardProgress } from "./CardProgress";
+import { ScreenBar, screenBarButton } from "@/components/layout/ScreenBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -31,7 +29,6 @@ export function BingoGameScreen() {
     isLoading,
     storageError,
     clearStorageError,
-    progress,
     evaluation,
     lastMarked,
     toggleNumber,
@@ -39,58 +36,29 @@ export function BingoGameScreen() {
     clearMarks,
   } = useBingoGame(cardId);
 
-  const { isActive: wakeLockActive } = useWakeLock(Boolean(card));
+  useWakeLock(Boolean(card));
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [showUndoTip, setShowUndoTip] = useState(false);
 
-  const handleToggle = (num: number) => {
-    const { wasMarked, ok } = toggleNumber(num);
-    if (!ok) return;
+  useEffect(() => {
+    if (!showUndoTip) return;
+    const timeout = window.setTimeout(() => setShowUndoTip(false), 8000);
+    return () => window.clearTimeout(timeout);
+  }, [showUndoTip]);
 
-    if (wasMarked) {
-      setToast({
-        id: `mark-${num}-${Date.now()}`,
-        text: `${formatBingoCall(num)} carimbado`,
-        tone: "default",
-        actionLabel: "Desfazer",
-        onAction: () => {
-          undoLast();
-        },
-        durationMs: 3500,
-      });
-    } else {
-      setToast({
-        id: `unmark-${num}-${Date.now()}`,
-        text: `${formatBingoCall(num)} desmarcado`,
-        tone: "default",
-        durationMs: 2500,
-      });
-    }
+  const handleMark = (num: number) => {
+    if (toggleNumber(num).ok && takeUndoTip()) setShowUndoTip(true);
   };
 
   const handleUndo = () => {
-    const { removed, ok } = undoLast();
-    if (ok && removed !== null) {
-      setToast({
-        id: `undo-${removed}-${Date.now()}`,
-        text: `Carimbo ${formatBingoCall(removed)} desfeito`,
-        tone: "default",
-        durationMs: 2500,
-      });
-    }
+    undoLast();
+    setShowUndoTip(false);
   };
 
   const handleConfirmClear = () => {
-    const ok = clearMarks();
+    clearMarks();
     setConfirmClearOpen(false);
-    if (ok) {
-      setToast({
-        id: `clear-${Date.now()}`,
-        text: "Todas as marcações foram limpas.",
-        tone: "default",
-        durationMs: 3000,
-      });
-    }
+    setShowUndoTip(false);
   };
 
   if (isLoading) {
@@ -127,88 +95,63 @@ export function BingoGameScreen() {
     );
   }
 
-  const activeToast: ToastMessage | null =
-    toast ??
-    (storageError
-      ? {
-          id: "storage-err",
-          text: storageError,
-          tone: "error",
-          durationMs: 6000,
-        }
-      : null);
+  const errorToast: ToastMessage | null = storageError
+    ? { id: "storage-err", text: storageError, tone: "error", durationMs: 6000 }
+    : null;
+  const lineCount = evaluation.completedLines.length;
 
   return (
-    <div className="mx-auto w-full max-w-lg space-y-4">
-      {/* Header bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+    <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-lg flex-col gap-3">
+      <ScreenBar
+        title={card.name}
+        backLabel="Voltar para a tela inicial"
+        action={
           <Link
-            href="/"
-            aria-label="Voltar para a tela inicial"
-            className="flex h-11 w-11 shrink-0 items-center justify-center cut inked bg-paper-card text-ink hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
+            href={`/cartela/nova?editar=${card.id}`}
+            aria-label={`Editar ${card.name}`}
+            className={screenBarButton}
           >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            <Pencil className="h-5 w-5" aria-hidden="true" />
           </Link>
-          <div className="min-w-0">
-            <h1 className="line-clamp-2 font-display text-[1.65rem] sm:text-3xl text-ink leading-none">
-              {card.name}
-            </h1>
-            <p className="font-mono text-sm text-ink-soft">
-              Toque nos números para carimbar
-            </p>
-          </div>
-        </div>
+        }
+      />
 
-        <Link
-          href={`/cartela/nova?editar=${card.id}`}
-          aria-label={`Editar ${card.name}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center cut inked bg-paper-card text-ink hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
-        >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-
-      {/* Non-blocking celebration / one-away banner */}
-      <div aria-live="polite" className="space-y-2">
-        {evaluation.isFullCard && (
-          <div className="animate-celebrate flex items-center gap-3 cut inked bg-riso-green p-4 text-ink">
-            <div className="flex h-11 w-11 shrink-0 -rotate-3 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink">
-              <Trophy className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-display text-2xl leading-none">
-                BINGO! Cartela completa!
-              </p>
-              <p className="text-xs sm:text-sm font-medium">
-                Todos os 24 números foram carimbados. Você ainda pode revisar ou
-                limpar quando quiser.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {!evaluation.isFullCard && evaluation.oneAwayMessage && (
-          <div className="animate-celebrate flex items-center gap-2.5 cut inked bg-riso-yellow px-4 py-3 text-ink">
-            <BellRing className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <p className="font-display text-xl leading-none">
-              {evaluation.oneAwayMessage}
-            </p>
-          </div>
+      {/* Recado da partida: um lugar fixo só, para a cartela não pular */}
+      <div
+        aria-live="polite"
+        className="my-auto flex h-16 shrink-0 items-center justify-center text-center font-display text-xl leading-none"
+      >
+        {evaluation.isFullCard ? (
+          <p className="cut inked animate-celebrate w-full bg-riso-green px-4 py-3 text-3xl text-paper-card">
+            Bingo! Cartela cheia!
+          </p>
+        ) : showUndoTip ? (
+          <p className="cut inked animate-celebrate w-full bg-riso-blue px-4 py-4 text-paper-card">
+            Errou? Toque em Desfazer
+          </p>
+        ) : evaluation.oneAwayMessage ? (
+          <p className="cut inked animate-celebrate w-full bg-riso-yellow px-3 py-3 text-ink">
+            {evaluation.oneAwayMessage}
+          </p>
+        ) : lineCount > 0 ? (
+          <p className="cut inked animate-celebrate w-full bg-riso-green px-4 py-4 text-paper-card">
+            {lineCount === 1 ? "Uma linha fechada!" : `${lineCount} linhas fechadas!`}
+          </p>
+        ) : (
+          <p className="-rotate-3 font-script text-4xl text-riso-blue">Boa sorte!</p>
         )}
       </div>
 
-      {/* Main 5x5 printed Bingo Card */}
       <BingoCardBoard
         numbers={card.numbers}
         markedNumbers={card.markedNumbers}
         completedCellKeys={evaluation.completedCellKeys}
         lastMarked={lastMarked}
-        onToggleNumber={handleToggle}
+        onMarkNumber={handleMark}
       />
 
       {/* Quick match actions */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="mt-auto grid grid-cols-2 gap-2.5">
         <Button
           variant="secondary"
           size="md"
@@ -229,14 +172,6 @@ export function BingoGameScreen() {
           Limpar tudo
         </Button>
       </div>
-
-      {/* Progress & stats */}
-      <CardProgress
-        progress={progress}
-        lastMarked={lastMarked}
-        completedLinesCount={evaluation.completedLines.length}
-        wakeLockActive={wakeLockActive}
-      />
 
       {/* Confirm clear modal */}
       <Modal
@@ -266,13 +201,7 @@ export function BingoGameScreen() {
         }
       />
 
-      <Toast
-        toast={activeToast}
-        onDismiss={() => {
-          setToast(null);
-          if (storageError) clearStorageError();
-        }}
-      />
+      <Toast toast={errorToast} onDismiss={clearStorageError} />
     </div>
   );
 }

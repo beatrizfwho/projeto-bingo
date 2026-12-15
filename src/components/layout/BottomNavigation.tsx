@@ -29,6 +29,9 @@ export function BottomNavigation() {
     },
   ];
 
+  // Na partida e no cadastro a tela inteira é da cartela
+  if (pathname !== "/") return null;
+
   return (
     <nav
       aria-label="Navegação inferior"

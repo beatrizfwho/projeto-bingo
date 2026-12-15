@@ -9,6 +9,7 @@ import { getNextDefaultCardName } from "@/features/cards/card.utils";
 import { useBingoCards } from "@/hooks/useBingoCards";
 import { ManualCardForm } from "@/components/manual/ManualCardForm";
 import { CardScannerFlow } from "@/components/scanner/CardScannerFlow";
+import { ScreenBar } from "@/components/layout/ScreenBar";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
 
 type FlowStep = "choose" | "manual" | "photo";
@@ -64,6 +65,11 @@ export function NewCardFlow() {
     });
   };
 
+  const backToChoose = () => {
+    setPrefilledGrid(undefined);
+    setStep("choose");
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -95,51 +101,24 @@ export function NewCardFlow() {
 
   return (
     <div className="space-y-5">
-      {/* Top bar */}
-      <div className="flex items-center gap-3">
-        {step !== "choose" && !editingCard ? (
-          <button
-            type="button"
-            onClick={() => {
-              setPrefilledGrid(undefined);
-              setStep("choose");
-            }}
-            aria-label="Voltar para escolha de cadastro"
-            className="flex h-11 w-11 items-center justify-center cut inked bg-paper-card text-ink hover:bg-riso-yellow cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-        ) : (
-          <Link
-            href="/"
-            aria-label="Voltar para o início"
-            className="flex h-11 w-11 items-center justify-center cut inked bg-paper-card text-ink hover:bg-riso-yellow"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        )}
-
-        <div>
-          <h1 className="font-display text-3xl text-ink leading-none">
-            {editingCard
+      {/* No modo foto, cada etapa do scanner tem a própria barra */}
+      {(step !== "photo" || editingCard) && (
+        <ScreenBar
+          title={
+            editingCard
               ? `Editar ${editingCard.name}`
               : step === "manual"
                 ? "Preencher cartela"
-                : step === "photo"
-                  ? "Fotografar cartela"
-                  : "Nova cartela"}
-          </h1>
-          <p className="text-xs sm:text-sm font-medium text-ink-soft">
-            {editingCard
-              ? "Atualize o nome ou os números da sua cartela"
-              : step === "manual"
-                ? "Digite ou escolha os 24 números respeitando cada coluna"
-                : step === "photo"
-                  ? "Tire uma foto ou escolha da galeria para leitura assistida"
-                  : "Escolha como deseja cadastrar sua cartela física"}
-          </p>
-        </div>
-      </div>
+                : "Nova cartela"
+          }
+          backLabel={
+            step === "choose" || editingCard
+              ? "Voltar para o início"
+              : "Voltar para escolha de cadastro"
+          }
+          onBack={step === "choose" || editingCard ? undefined : backToChoose}
+        />
+      )}
 
       {/* Step: Choose */}
       {step === "choose" && !editingCard && (
@@ -199,6 +178,7 @@ export function NewCardFlow() {
           existingCards={cards}
           initialName={defaultName}
           onSaveCard={handleSave}
+          onBack={backToChoose}
           onSwitchToManual={(partialGrid) => {
             setPrefilledGrid(partialGrid);
             setStep("manual");

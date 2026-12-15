@@ -78,7 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <Header />
         </Suspense>
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-5 pb-24 sm:px-6 md:pb-10">
+        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-6">
           {children}
         </main>
         <Suspense fallback={null}>

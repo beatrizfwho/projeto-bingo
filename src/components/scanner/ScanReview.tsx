@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  AlertCircle,
-  AlertTriangle,
-  Check,
-  Keyboard,
-  RefreshCw,
-} from "lucide-react";
+import { Camera, Check } from "lucide-react";
 import type { BingoCard, BingoGrid } from "@/features/cards/card.types";
 import {
   BINGO_COLUMNS,
@@ -15,362 +9,158 @@ import {
   cellKey,
   cloneGrid,
   findDuplicateCard,
+  getColumnNumbers,
   isFreeCell,
   validateCardGrid,
 } from "@/features/cards/card.utils";
-import {
-  extractValidNumbersForManualFallback,
-  getUncertainReasonLabel,
-  type ScanPostValidationResult,
-} from "@/features/scanner/scanner.utils";
+import type { ScanPostValidationResult } from "@/features/scanner/scanner.utils";
+import { BingoCardBoard } from "@/components/bingo/BingoCard";
+import { FreeMascot } from "@/components/bingo/FreeMascot";
+import { ScreenBar, screenBarButton } from "@/components/layout/ScreenBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { FreeMascot } from "@/components/bingo/FreeMascot";
 import { cn } from "@/lib/utils";
 
 export interface ScanReviewProps {
   scanResult: ScanPostValidationResult;
-  warpedPreviewUrl: string;
   existingCards: BingoCard[];
   initialName: string;
-  onConfirmSave: (data: { name: string; numbers: BingoGrid }) => void;
+  onStart: (data: { name: string; numbers: BingoGrid }) => void;
   onRescan: () => void;
-  onFallbackManual: (partialGrid: BingoGrid) => void;
 }
+
+interface CellPosition {
+  row: number;
+  col: number;
+}
+
+/** Ordem de leitura da cartela, sem a casa livre. */
+const CELLS: CellPosition[] = Array.from(
+  { length: GRID_SIZE * GRID_SIZE },
+  (_, i) => ({ row: Math.floor(i / GRID_SIZE), col: i % GRID_SIZE })
+).filter(({ row, col }) => !isFreeCell(row, col));
+
+const NO_KEYS = new Set<string>();
 
 export function ScanReview({
   scanResult,
-  warpedPreviewUrl,
   existingCards,
   initialName,
-  onConfirmSave,
+  onStart,
   onRescan,
-  onFallbackManual,
 }: ScanReviewProps) {
+  const [step, setStep] = useState<"review" | "ready">("review");
   const [name, setName] = useState(initialName);
-  const [rawInputs, setRawInputs] = useState<string[][]>(() =>
-    Array.from({ length: GRID_SIZE }, (_, row) =>
-      Array.from({ length: GRID_SIZE }, (_, col) => {
-        if (isFreeCell(row, col)) return "";
-        const val = scanResult.grid[row]?.[col];
-        return typeof val === "number" ? String(val) : "";
-      })
-    )
-  );
-  const [touchedCells, setTouchedCells] = useState<Set<string>>(() => new Set());
-  const [selectedCell, setSelectedCell] = useState<{
-    row: number;
-    col: number;
-  } | null>(() => {
-    const firstUncertain = Object.values(scanResult.cells).find(
-      (c) => c.uncertain
-    );
-    return firstUncertain
-      ? { row: firstUncertain.row, col: firstUncertain.col }
-      : { row: 0, col: 0 };
-  });
-  const [showAllErrors, setShowAllErrors] = useState(false);
+  const [grid, setGrid] = useState<BingoGrid>(() => cloneGrid(scanResult.grid));
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
   const [duplicateModalCard, setDuplicateModalCard] = useState<BingoCard | null>(
     null
   );
 
-  const grid: BingoGrid = useMemo(
-    () =>
-      Array.from({ length: GRID_SIZE }, (_, row) =>
-        Array.from({ length: GRID_SIZE }, (_, col) => {
-          if (isFreeCell(row, col)) return null;
-          const text = rawInputs[row][col].trim();
-          if (!text) return null;
-          const parsed = Number.parseInt(text, 10);
-          return Number.isNaN(parsed) ? null : parsed;
-        })
-      ),
-    [rawInputs]
-  );
-
   const validation = useMemo(() => validateCardGrid(grid), [grid]);
 
-  const updateCell = (row: number, col: number, value: string) => {
-    const digitsOnly = value.replace(/\D/g, "").slice(0, 2);
-    setRawInputs((prev) => {
-      const next = prev.map((r) => [...r]);
-      next[row][col] = digitsOnly;
-      return next;
-    });
-    setTouchedCells((prev) => {
-      const next = new Set(prev);
-      next.add(cellKey(row, col));
-      return next;
-    });
+  const needsReview = (
+    { row, col }: CellPosition,
+    errors = validation.cellErrors,
+    done = checked
+  ) => {
+    const key = cellKey(row, col);
+    return (
+      Boolean(errors[key]) ||
+      (Boolean(scanResult.cells[key]?.uncertain) && !done.has(key))
+    );
   };
 
-  const finalizeSubmit = () => {
-    onConfirmSave({
-      name: name.trim() || initialName,
-      numbers: cloneGrid(grid),
-    });
+  const [selected, setSelected] = useState<CellPosition>(
+    () => CELLS.find((cell) => needsReview(cell)) ?? CELLS[0]
+  );
+
+  const pendingCount = CELLS.filter((cell) => needsReview(cell)).length;
+  const column = BINGO_COLUMNS[selected.col];
+  const selectedValue = grid[selected.row][selected.col];
+  const columnValues = grid.map((row) => row[selected.col]);
+
+  const handlePick = (num: number) => {
+    const next = cloneGrid(grid);
+    // Se o número já estava em outra casa da coluna, ele muda de lugar
+    for (const row of next) {
+      if (row[selected.col] === num) row[selected.col] = null;
+    }
+    next[selected.row][selected.col] = num;
+
+    const done = new Set(checked).add(cellKey(selected.row, selected.col));
+    const { cellErrors } = validateCardGrid(next);
+    setGrid(next);
+    setChecked(done);
+
+    const from = CELLS.findIndex(
+      (cell) => cell.row === selected.row && cell.col === selected.col
+    );
+    const upcoming = [...CELLS.slice(from + 1), ...CELLS.slice(0, from)].find(
+      (cell) => needsReview(cell, cellErrors, done)
+    );
+    if (upcoming) setSelected(upcoming);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleAdvance = () => {
+    const invalid = CELLS.find(
+      ({ row, col }) => validation.cellErrors[cellKey(row, col)]
+    );
+    if (invalid) {
+      setSelected(invalid);
+      return;
+    }
+    setStep("ready");
+  };
+
+  const start = () =>
+    onStart({ name: name.trim() || initialName, numbers: cloneGrid(grid) });
+
+  const handleStart = (event: React.FormEvent) => {
     event.preventDefault();
-    setShowAllErrors(true);
-    if (!validation.valid) return;
-
     const duplicate = findDuplicateCard(existingCards, grid);
     if (duplicate) {
       setDuplicateModalCard(duplicate);
       return;
     }
-
-    finalizeSubmit();
+    start();
   };
 
-  const selectedKey = selectedCell
-    ? cellKey(selectedCell.row, selectedCell.col)
-    : null;
-  const selectedMeta = selectedKey ? scanResult.cells[selectedKey] : undefined;
-  const selectedError = selectedKey
-    ? validation.cellErrors[selectedKey]
-    : undefined;
-
-  const remainingUncertainCount = useMemo(() => {
-    let count = 0;
-    for (let r = 0; r < GRID_SIZE; r += 1) {
-      for (let c = 0; c < GRID_SIZE; c += 1) {
-        if (isFreeCell(r, c)) continue;
-        const key = cellKey(r, c);
-        const hasValidationError = Boolean(validation.cellErrors[key]);
-        const initiallyUncertain =
-          Boolean(scanResult.cells[key]?.uncertain) && !touchedCells.has(key);
-        if (hasValidationError || initiallyUncertain) {
-          count += 1;
-        }
-      }
-    }
-    return count;
-  }, [scanResult.cells, touchedCells, validation.cellErrors]);
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      {/* Review Banner */}
-      <div
-        className={cn(
-          "flex items-start gap-3 cut inked p-4",
-          remainingUncertainCount > 0 ? "bg-riso-yellow" : "bg-riso-green"
-        )}
+  if (step === "ready") {
+    return (
+      <form
+        onSubmit={handleStart}
+        className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-lg flex-col gap-3"
       >
-        {remainingUncertainCount > 0 ? (
-          <AlertTriangle
-            className="h-5 w-5 shrink-0 mt-0.5 text-ink"
-            aria-hidden="true"
-          />
-        ) : (
-          <Check
-            className="h-5 w-5 shrink-0 mt-0.5 text-ink"
-            aria-hidden="true"
-          />
-        )}
-        <div className="text-ink">
-          <p className="font-display text-xl leading-none">
-            {remainingUncertainCount > 0
-              ? `Revise ${remainingUncertainCount} ${
-                  remainingUncertainCount === 1
-                    ? "casa destacada"
-                    : "casas destacadas"
-                } antes de salvar`
-              : "Todos os números parecem válidos! Confira e salve."}
-          </p>
-          <p className="text-xs sm:text-sm font-medium">
-            Toque em qualquer número para corrigir e compare com a foto abaixo.
-          </p>
-        </div>
-      </div>
-
-      {/* Card Name */}
-      <div className="print-sheet rounded-2xl p-4 sm:p-5">
-        <label
-          htmlFor="scan-card-name"
-          className="block font-mono text-xs font-bold uppercase text-ink-soft"
-        >
-          Nome da cartela
-        </label>
-        <input
-          id="scan-card-name"
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={initialName}
-          maxLength={48}
-          className="mt-2 h-12 w-full rounded-xl border-2 border-ink bg-white/55 px-4 text-base font-bold text-ink focus:bg-paper-card focus:outline-none focus:ring-2 focus:ring-riso-blue"
+        <ScreenBar
+          title="Tudo certo?"
+          backLabel="Voltar para corrigir números"
+          onBack={() => setStep("review")}
         />
-      </div>
 
-      {/* Side-by-side on desktop, stacked on mobile */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        {/* Editable 5x5 Grid */}
-        <div className="print-sheet rounded-2xl p-3.5 sm:p-5 space-y-3">
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-            {BINGO_COLUMNS.map((col) => (
-              <div
-                key={col.letter}
-                className="flex flex-col items-center rounded-lg border-2 border-ink bg-paper-aged py-1.5 text-center"
-              >
-                <span className="font-display text-3xl text-ink leading-none">
-                  {col.letter}
-                </span>
-                <span className="mt-0.5 font-mono text-xs font-bold text-ink-soft leading-none">
-                  {col.min}–{col.max}
-                </span>
-              </div>
-            ))}
-          </div>
+        <label className="my-auto flex h-16 shrink-0 items-center gap-3 text-base font-bold text-ink">
+          Nome
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={initialName}
+            maxLength={48}
+            className="h-12 min-w-0 flex-1 border-2 border-ink bg-paper-card px-3 text-lg font-bold text-ink focus:ring-2 focus:ring-riso-blue focus:outline-none"
+          />
+        </label>
 
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-            {Array.from({ length: GRID_SIZE }, (_, row) =>
-              Array.from({ length: GRID_SIZE }, (_, col) => {
-                const key = cellKey(row, col);
-                if (isFreeCell(row, col)) {
-                  return (
-                    <div
-                      key={key}
-                      className="flex aspect-square flex-col items-center justify-center rounded-lg border-2 border-ink bg-riso-yellow text-ink select-none"
-                    >
-                      <FreeMascot className="h-[92%] w-[92%]" />
-                    </div>
-                  );
-                }
+        <BingoCardBoard
+          numbers={grid}
+          markedNumbers={[]}
+          completedCellKeys={NO_KEYS}
+          lastMarked={null}
+        />
 
-                const err = validation.cellErrors[key];
-                const meta = scanResult.cells[key];
-                const isUntouchedUncertain =
-                  Boolean(meta?.uncertain) && !touchedCells.has(key);
-                const showError =
-                  Boolean(err) && (showAllErrors || err.code !== "empty");
-                const isHighlightedUncertain =
-                  showError || isUntouchedUncertain || Boolean(err);
-                const isSelected =
-                  selectedCell?.row === row && selectedCell?.col === col;
-
-                return (
-                  <div key={key} className="relative aspect-square">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={2}
-                      value={rawInputs[row][col]}
-                      onFocus={() => setSelectedCell({ row, col })}
-                      onChange={(e) => updateCell(row, col, e.target.value)}
-                      aria-label={`Coluna ${BINGO_COLUMNS[col].letter}, linha ${row + 1}${
-                        isHighlightedUncertain ? ", revisão recomendada" : ""
-                      }`}
-                      aria-invalid={showError}
-                      placeholder="?"
-                      className={cn(
-                        "h-full w-full rounded-lg border-2 text-center font-display text-3xl sm:text-4xl outline-none transition-all",
-                        showError
-                          ? "border-riso-red bg-riso-pink/60 text-ink"
-                          : isHighlightedUncertain
-                            ? "border-ink bg-riso-yellow/75 text-ink"
-                            : "border-ink bg-paper-card text-ink",
-                        isSelected &&
-                          "border-riso-blue"
-                      )}
-                    />
-                    {isHighlightedUncertain && (
-                      <span
-                        className="pointer-events-none absolute top-1 right-1 text-ink"
-                        aria-hidden="true"
-                      >
-                        {showError ? (
-                          <AlertCircle className="h-3.5 w-3.5 text-riso-red" />
-                        ) : (
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Selected cell inspector with thumbnail */}
-          {selectedCell && !isFreeCell(selectedCell.row, selectedCell.col) && (
-            <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-ink/40 bg-white/55 p-3">
-              {selectedMeta?.thumbnailDataUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={selectedMeta.thumbnailDataUrl}
-                  alt={`Recorte da célula ${BINGO_COLUMNS[selectedCell.col].letter}${selectedCell.row + 1}`}
-                  className="h-14 w-14 shrink-0 rounded-lg border-2 border-ink bg-paper-card object-cover"
-                />
-              )}
-              <div className="min-w-0 text-xs sm:text-sm">
-                <p className="font-mono font-bold uppercase text-ink">
-                  Coluna {BINGO_COLUMNS[selectedCell.col].letter} • Linha{" "}
-                  {selectedCell.row + 1}
-                </p>
-                <p className="text-ink-soft font-medium">
-                  {selectedError
-                    ? selectedError.message
-                    : selectedMeta?.uncertain && !touchedCells.has(selectedKey ?? "")
-                      ? getUncertainReasonLabel(
-                          selectedMeta.reason,
-                          selectedCell.col
-                        )
-                      : `Intervalo válido: ${BINGO_COLUMNS[selectedCell.col].min} a ${BINGO_COLUMNS[selectedCell.col].max}`}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Warped Photo Reference */}
-        <div className="print-sheet rounded-2xl p-4 sm:p-5 space-y-2.5">
-          <h3 className="font-mono text-xs font-bold uppercase text-ink">
-            Foto enquadrada para conferência
-          </h3>
-          <div className="overflow-hidden rounded-xl border-2 border-ink bg-white/55">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={warpedPreviewUrl}
-              alt="Cartela recortada para comparação"
-              className="w-full h-auto object-contain"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={onRescan}>
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Refazer foto
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() =>
-              onFallbackManual(extractValidNumbersForManualFallback(scanResult))
-            }
-          >
-            <Keyboard className="h-4 w-4" aria-hidden="true" />
-            Abrir no formulário manual
-          </Button>
-        </div>
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          fullWidth
-          className="sm:w-auto"
-        >
-          <Check className="h-5 w-5" aria-hidden="true" />
-          Confirmar e salvar
+        <Button type="submit" size="lg" fullWidth className="mt-auto">
+          <Check className="h-5 w-5 stroke-[3]" aria-hidden="true" />
+          Conferido, começar!
         </Button>
-      </div>
 
       {/* Duplicate Card Modal */}
       <Modal
@@ -396,7 +186,7 @@ export function ScanReview({
               variant="yellow"
               onClick={() => {
                 setDuplicateModalCard(null);
-                finalizeSubmit();
+                start();
               }}
               fullWidth
               className="sm:w-auto"
@@ -406,6 +196,130 @@ export function ScanReview({
           </>
         }
       />
-    </form>
+      </form>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-lg flex-col gap-2.5">
+      <ScreenBar
+        title="Confira"
+        backLabel="Tirar outra foto"
+        onBack={onRescan}
+        action={
+          <button
+            type="button"
+            onClick={onRescan}
+            aria-label="Tirar outra foto"
+            className={screenBarButton}
+          >
+            <Camera className="h-6 w-6" aria-hidden="true" />
+          </button>
+        }
+      />
+
+      <p
+        aria-live="polite"
+        className={cn(
+          "cut inked px-3 py-3 text-center font-display text-xl leading-none",
+          pendingCount > 0
+            ? "bg-riso-yellow text-ink"
+            : "bg-riso-green text-paper-card"
+        )}
+      >
+        {pendingCount > 0
+          ? `${pendingCount === 1 ? "Falta 1 casa" : `Faltam ${pendingCount} casas`} pra conferir`
+          : "Tudo conferido!"}
+      </p>
+
+      <div className="print-sheet p-3">
+        <div className="grid grid-cols-5 gap-x-1.5 pb-1 text-center font-display text-2xl leading-none text-ink">
+          {BINGO_COLUMNS.map((col) => (
+            <span
+              key={col.letter}
+              className={cn(col.index === selected.col && "text-riso-blue")}
+            >
+              {col.letter}
+            </span>
+          ))}
+        </div>
+
+        <div className="grid auto-rows-[clamp(2.5rem,calc((100dvh-28.5rem)/5),4rem)] grid-cols-5 gap-1.5">
+          {grid.map((cells, row) =>
+            cells.map((value, col) => {
+              const key = cellKey(row, col);
+              if (isFreeCell(row, col)) {
+                return (
+                  <div
+                    key={key}
+                    role="img"
+                    aria-label="Casa livre"
+                    className="inked flex items-center justify-center bg-riso-yellow"
+                  >
+                    <FreeMascot className="h-[92%] w-[92%]" />
+                  </div>
+                );
+              }
+
+              const pending = needsReview({ row, col });
+              const isSelected = selected.row === row && selected.col === col;
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSelected({ row, col })}
+                  aria-pressed={isSelected}
+                  aria-label={`${BINGO_COLUMNS[col].letter}, linha ${row + 1}: ${value ?? "vazio"}${pending ? ", conferir" : ""}`}
+                  className={cn(
+                    "flex cursor-pointer items-center justify-center border-2 font-display text-3xl leading-none text-ink",
+                    pending
+                      ? "border-dashed border-riso-red bg-riso-pink/50"
+                      : "border-ink/30",
+                    isSelected &&
+                      "border-solid border-riso-blue outline-2 outline-riso-blue"
+                  )}
+                >
+                  {value ?? "?"}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Números da coluna escolhida: preenche sem abrir o teclado */}
+      <div
+        role="group"
+        aria-label={`Números da coluna ${column.letter}`}
+        className="grid grid-cols-5 gap-1.5 [@media(max-height:640px)]:grid-cols-8"
+      >
+        {getColumnNumbers(selected.col).map((num) => {
+          const isCurrent = num === selectedValue;
+          return (
+            <button
+              key={num}
+              type="button"
+              onClick={() => handlePick(num)}
+              aria-pressed={isCurrent}
+              className={cn(
+                "inked cut min-h-11 cursor-pointer font-display text-2xl leading-none focus-visible:outline-2 focus-visible:outline-riso-blue",
+                isCurrent
+                  ? "bg-riso-blue text-paper-card"
+                  : columnValues.includes(num)
+                    ? "bg-paper-aged text-ink/45"
+                    : "bg-paper-card text-ink"
+              )}
+            >
+              {num}
+            </button>
+          );
+        })}
+      </div>
+
+      <Button size="lg" fullWidth onClick={handleAdvance} className="mt-auto">
+        Avançar
+      </Button>
+    </div>
   );
 }

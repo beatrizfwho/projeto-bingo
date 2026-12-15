@@ -32,6 +32,9 @@ export function Header() {
     },
   ];
 
+  // As telas internas têm a própria barra (ScreenBar)
+  if (pathname !== "/") return null;
+
   return (
     <header className="sticky top-0 z-30 inked bg-riso-red safe-top">
       <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between px-4 sm:px-6">

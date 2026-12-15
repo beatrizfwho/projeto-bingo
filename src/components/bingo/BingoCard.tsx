@@ -14,7 +14,8 @@ export interface BingoCardBoardProps {
   markedNumbers: number[];
   completedCellKeys: Set<string>;
   lastMarked: number | null;
-  onToggleNumber: (value: number) => void;
+  /** Sem onMarkNumber, a cartela é só para conferir. */
+  onMarkNumber?: (value: number) => void;
 }
 
 const COLUMN_HEADER_STYLES = [
@@ -30,26 +31,23 @@ export function BingoCardBoard({
   markedNumbers,
   completedCellKeys,
   lastMarked,
-  onToggleNumber,
+  onMarkNumber,
 }: BingoCardBoardProps) {
   const markedSet = new Set(markedNumbers);
 
   return (
     <section
       aria-label="Cartela de bingo"
-      className="print-sheet relative mx-auto w-full max-w-lg p-3 pt-4 sm:p-5"
+      // A largura também respeita a altura da tela, para caber sem rolagem
+      className="print-sheet relative mx-auto w-full max-w-[min(32rem,calc((100dvh-16rem)/1.17))] p-3"
     >
-      <p className="relative z-10 -mb-1 ml-auto w-fit -rotate-3 pr-2 font-script text-3xl leading-none text-riso-blue">
-        Boa sorte!
-      </p>
-
-      <div className="border-2 border-ink">
+      <div className="border-2 border-ink [container-type:inline-size]">
         {/* Cabeçalho B-I-N-G-O, cada letra com um pincel */}
         <div className="grid grid-cols-5">
           {BINGO_COLUMNS.map((col, idx) => (
             <div
               key={col.letter}
-              className={`inked flex h-16 items-center justify-center text-5xl leading-none sm:h-20 sm:text-6xl ${
+              className={`inked flex h-[16cqw] items-center justify-center text-[14cqw] leading-none ${
                 idx % 2 === 0 ? "font-display" : "font-script"
               } ${COLUMN_HEADER_STYLES[idx]}`}
             >
@@ -78,7 +76,7 @@ export function BingoCardBoard({
                   isMarked={isMarked}
                   isInCompletedLine={completedCellKeys.has(key)}
                   isLastMarked={value !== null && value === lastMarked}
-                  onToggle={onToggleNumber}
+                  onMark={onMarkNumber}
                 />
               );
             })

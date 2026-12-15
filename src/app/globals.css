@@ -3,8 +3,8 @@
 :root {
   /* Papel e Jornal */
   --paper-bg: #e3cdab;
-  --paper-card: #fbf4e4;
-  --paper-aged: #efe0c3;
+  --paper-card: #faf8f2;
+  --paper-aged: #ebe6da;
 
   /* Tintas Riso / Cartaz Brasileiro */
   --ink: #1a1816;
@@ -71,7 +71,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--paper-bg) url("/textures/papel-kraft.webp") center / 1100px;
+  background: var(--paper-bg) url("/textures/papel-kraft.webp") center / cover;
 }
 
 /* Tinta chapada sobre papel: o grão escurece qualquer cor de fundo */
@@ -81,12 +81,18 @@ body {
   background-blend-mode: multiply;
 }
 
+/* Papel claro é papel limpo, sem o grão escuro da tinta */
+.inked.bg-paper-card {
+  background-image: url("/textures/papel-limpo.webp");
+  background-size: 720px;
+}
+
 /* Folha de papel recortada à mão */
 .print-sheet,
 .print-sheet-sm {
   background-color: var(--paper-card);
-  background-image: url("/textures/grao-papel.webp");
-  background-size: 900px;
+  background-image: url("/textures/papel-limpo.webp");
+  background-size: 720px;
   background-blend-mode: multiply;
 }
 
