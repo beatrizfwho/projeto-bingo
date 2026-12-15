@@ -17,6 +17,7 @@ import {
 } from "@/features/cards/card.utils";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { FreeMascot } from "@/components/bingo/FreeMascot";
 import { cn } from "@/lib/utils";
 
 export interface ManualCardFormProps {
@@ -273,9 +274,7 @@ export function ManualCardForm({
                     aria-label="Casa central livre"
                     className="flex aspect-square flex-col items-center justify-center rounded-lg border-2 border-ink bg-riso-yellow text-ink select-none"
                   >
-                    <span className="-rotate-12 font-display text-xl leading-none text-riso-red sm:text-2xl">
-                      Livre
-                    </span>
+                    <FreeMascot className="h-[92%] w-[92%]" />
                   </div>
                 );
               }

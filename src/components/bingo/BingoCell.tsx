@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { BingoColumnLetter } from "@/features/cards/card.types";
+import { FreeMascot } from "@/components/bingo/FreeMascot";
 import { cn } from "@/lib/utils";
 
 export interface BingoCellProps {
@@ -57,9 +58,7 @@ export function BingoCell({
           lines
         )}
       >
-        <span className="-rotate-12 font-display text-[1.35rem] leading-none text-riso-red sm:text-4xl">
-          Livre
-        </span>
+        <FreeMascot className="h-[92%] w-[92%]" />
       </div>
     );
   }
