@@ -1,4 +1,4 @@
-import { Award, Hash, Sun } from "lucide-react";
+import { Sun } from "lucide-react";
 import type { CardProgress as CardProgressData } from "@/features/cards/card.types";
 import { formatBingoCall } from "@/features/game/game.utils";
 
@@ -21,11 +21,11 @@ export function CardProgress({
       className="print-sheet mx-auto w-full max-w-lg rounded-2xl p-4 sm:p-5 space-y-3.5"
     >
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl border-2 border-ink bg-paper p-2.5 text-center">
-          <p className="font-mono text-[10px] font-bold text-ink-soft uppercase tracking-wider">
+        <div className="p-1 text-center">
+          <p className="font-mono text-sm font-bold text-ink-soft">
             Carimbados
           </p>
-          <p className="mt-0.5 font-display text-lg sm:text-xl text-ink">
+          <p className="mt-0.5 font-display text-3xl leading-none text-ink">
             {progress.markedCount}
             <span className="font-mono text-xs font-bold text-ink-soft">
               /{progress.totalCount}
@@ -33,25 +33,24 @@ export function CardProgress({
           </p>
         </div>
 
-        <div className="rounded-xl border-2 border-ink bg-paper p-2.5 text-center">
-          <p className="font-mono text-[10px] font-bold text-ink-soft uppercase tracking-wider">
+        <div className="p-1 text-center">
+          <p className="font-mono text-sm font-bold text-ink-soft">
             Último
           </p>
-          <p className="mt-0.5 inline-flex items-center justify-center font-display text-lg sm:text-xl text-riso-red">
+          <p className="mt-0.5 inline-flex items-center justify-center font-display text-3xl leading-none text-riso-red">
             {lastMarked !== null ? (
               formatBingoCall(lastMarked)
             ) : (
-              <span className="text-ink-muted">—</span>
+              <span className="font-sans text-ink-muted">—</span>
             )}
           </p>
         </div>
 
-        <div className="rounded-xl border-2 border-ink bg-paper p-2.5 text-center">
-          <p className="font-mono text-[10px] font-bold text-ink-soft uppercase tracking-wider">
+        <div className="p-1 text-center">
+          <p className="font-mono text-sm font-bold text-ink-soft">
             Linhas
           </p>
-          <p className="mt-0.5 inline-flex items-center justify-center gap-1 font-display text-lg sm:text-xl text-riso-blue">
-            <Award className="h-4 w-4 text-riso-blue" aria-hidden="true" />
+          <p className="mt-0.5 inline-flex items-center justify-center gap-1 font-display text-3xl leading-none text-riso-blue">
             {completedLinesCount}
           </p>
         </div>
@@ -60,14 +59,13 @@ export function CardProgress({
       {/* Progress Bar */}
       <div>
         <div className="flex items-center justify-between font-mono text-xs font-bold text-ink-soft">
-          <span className="inline-flex items-center gap-1 uppercase">
-            <Hash className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1">
             Progresso
           </span>
           <span className="text-ink">{progress.percentage}%</span>
         </div>
         <div
-          className="mt-1.5 h-3.5 w-full overflow-hidden rounded-md border-2 border-ink bg-paper"
+          className="mt-1.5 h-3.5 w-full overflow-hidden rounded-md bg-ink/15"
           role="progressbar"
           aria-valuenow={progress.percentage}
           aria-valuemin={0}
@@ -84,7 +82,7 @@ export function CardProgress({
       </div>
 
       {wakeLockActive && (
-        <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-ink-soft">
+        <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-ink-soft">
           <Sun className="h-3.5 w-3.5 text-riso-blue" aria-hidden="true" />
           Tela mantida acesa durante a partida
         </p>

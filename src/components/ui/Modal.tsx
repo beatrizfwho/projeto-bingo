@@ -72,7 +72,7 @@ export function Modal({
           <div>
             <h2
               id={titleId}
-              className="font-display text-xl text-ink leading-tight tracking-tight"
+              className="font-display text-xl text-ink leading-tight"
             >
               {title}
             </h2>

@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, Star } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { BingoColumnLetter } from "@/features/cards/card.types";
 import { cn } from "@/lib/utils";
 
 export interface BingoCellProps {
   value: number | null;
+  row: number;
+  col: number;
   columnLetter: BingoColumnLetter;
   isFree: boolean;
   isMarked: boolean;
@@ -14,8 +16,24 @@ export interface BingoCellProps {
   onToggle?: (value: number) => void;
 }
 
+/** Carimbos mais cheios do sprite 6 x 3: os muito falhados somem atrás do número. */
+const STAMPS = [1, 3, 4, 6, 8, 10, 13, 16, 17];
+
+/** Cada número recebe sempre o mesmo carimbo, com giro e desvio de mão próprios. */
+function stampStyle(value: number): CSSProperties {
+  const stamp = STAMPS[(value * 7) % STAMPS.length];
+  return {
+    "--cx": `${(stamp % 6) * 20}%`,
+    "--cy": `${Math.floor(stamp / 6) * 50}%`,
+    rotate: `${(value * 47) % 360}deg`,
+    translate: `${((value * 13) % 9) - 4}% ${((value * 29) % 9) - 4}%`,
+  } as CSSProperties;
+}
+
 export function BingoCell({
   value,
+  row,
+  col,
   columnLetter,
   isFree,
   isMarked,
@@ -23,22 +41,25 @@ export function BingoCell({
   isLastMarked,
   onToggle,
 }: BingoCellProps) {
+  const lines = cn(
+    "border-ink/55",
+    col < 4 && "border-r-[1.5px]",
+    row < 4 && "border-b-[1.5px]"
+  );
+
   if (isFree || value === null) {
     return (
       <div
         role="img"
         aria-label="Casa livre, sempre marcada"
         className={cn(
-          "relative flex aspect-square items-center justify-center p-1 select-none",
-          isInCompletedLine ? "bg-riso-yellow" : "bg-riso-yellow/80"
+          "inked flex aspect-square items-center justify-center bg-riso-yellow select-none",
+          lines
         )}
       >
-        <div className="flex h-full w-full -rotate-3 flex-col items-center justify-center rounded-md border-2 border-dashed border-ink bg-riso-yellow/90 px-0.5 text-ink">
-          <Star className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-ink" aria-hidden="true" />
-          <span className="mt-0.5 font-mono text-[9px] sm:text-[11px] font-bold tracking-wider uppercase leading-none">
-            LIVRE
-          </span>
-        </div>
+        <span className="-rotate-12 font-display text-[1.35rem] leading-none text-riso-red sm:text-4xl">
+          Livre
+        </span>
       </div>
     );
   }
@@ -50,53 +71,41 @@ export function BingoCell({
       aria-pressed={isMarked}
       aria-label={`${columnLetter} ${value}, ${isMarked ? "marcado" : "não marcado"}`}
       className={cn(
-        "relative flex aspect-square min-h-11 w-full items-center justify-center transition-colors duration-100 cursor-pointer select-none overflow-hidden",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-riso-blue",
-        isInCompletedLine
-          ? "bg-riso-yellow/75"
-          : "bg-paper-card hover:bg-paper-aged/80"
+        "relative isolate flex aspect-square min-h-11 w-full cursor-pointer items-center justify-center transition-colors duration-100 select-none",
+        "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-riso-blue",
+        lines,
+        isInCompletedLine ? "bg-riso-yellow/80" : "hover:bg-riso-yellow/25"
       )}
     >
-      {/* Carimbo vermelho (dauber ink blotch) quando marcado */}
       {isMarked && (
         <span
           aria-hidden="true"
-          className={cn(
-            "animate-stamp pointer-events-none absolute inset-[10%] rounded-full border-2",
-            isInCompletedLine
-              ? "bg-riso-red border-ink shadow-[1px_1px_0_#1a1816]"
-              : "bg-riso-red/92 border-riso-red-dark"
-          )}
+          style={stampStyle(value)}
+          className="carimbo animate-stamp pointer-events-none absolute -inset-[2%]"
         />
       )}
 
-      {/* Aro de marcador azul caneta para destacar o último número marcado */}
+      {/* Círculo de caneta no último número cantado */}
       {isLastMarked && isMarked && (
-        <span
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-[4%] rounded-full border-2 border-dashed border-riso-blue -rotate-6"
-        />
+          viewBox="0 0 100 100"
+          className="pointer-events-none absolute -inset-[9%] z-10 h-[118%] w-[118%] fill-none stroke-riso-blue stroke-[5] [stroke-linecap:round]"
+        >
+          <path d="M62 7C35 1 8 20 6 49c-2 28 20 46 46 45 27-1 44-21 42-47C92 22 72 6 46 9" />
+        </svg>
       )}
 
-      {/* Número impresso em tipografia de cartaz */}
       <span
         className={cn(
-          "relative z-10 font-display text-xl sm:text-3xl leading-none tracking-tight transition-transform",
-          isMarked ? "text-paper-card scale-95" : "text-ink"
+          "relative leading-none text-ink",
+          col % 2 === 0
+            ? "font-display text-[2.55rem] sm:text-6xl"
+            : "font-script text-[2.3rem] sm:text-[3.4rem]"
         )}
       >
         {value}
       </span>
-
-      {/* Indicador não cromático de acessibilidade (check no canto) */}
-      {isMarked && (
-        <span
-          aria-hidden="true"
-          className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 z-20 flex h-4 w-4 items-center justify-center rounded-full border border-ink bg-paper-card text-ink"
-        >
-          <Check className="h-2.5 w-2.5 stroke-[3.2]" />
-        </span>
-      )}
     </button>
   );
 }

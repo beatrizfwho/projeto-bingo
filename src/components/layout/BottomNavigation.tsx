@@ -32,7 +32,7 @@ export function BottomNavigation() {
   return (
     <nav
       aria-label="Navegação inferior"
-      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-paper-card md:hidden safe-bottom"
+      className="fixed inset-x-0 bottom-0 z-30 inked bg-riso-blue md:hidden safe-bottom"
     >
       <div className="mx-auto grid max-w-lg grid-cols-3 gap-1.5 px-2.5 py-1.5">
         {items.map((item) => {
@@ -42,11 +42,11 @@ export function BottomNavigation() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue",
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1 font-display text-sm leading-none transition-all",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper-card",
                 item.active
-                  ? "border-ink bg-riso-blue text-paper-card shadow-[2px_2px_0_#1a1816]"
-                  : "border-transparent text-ink-soft hover:border-ink/30 hover:bg-paper-aged hover:text-ink"
+                  ? "cut bg-riso-yellow text-ink"
+                  : "text-paper-card"
               )}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />

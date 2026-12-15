@@ -1,40 +1,31 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import {
-  Archivo_Black,
-  Caveat,
-  Space_Grotesk,
-  Space_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
 import { Header } from "@/components/layout/Header";
 import { BottomNavigation } from "@/components/layout/BottomNavigation";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-space-grotesk",
+// Letreiro gordo de pincel: títulos, botões e números
+const vendoGelinho = localFont({
+  src: "./fonts/vendo-gelinho.woff2",
+  variable: "--font-gelinho",
   display: "swap",
 });
 
-const archivoBlack = Archivo_Black({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-archivo-black",
+// Pincel fino: complemento do letreiro e colunas alternadas da cartela
+const duchaCompleta = localFont({
+  src: "./fonts/ducha-completa.woff2",
+  variable: "--font-ducha",
   display: "swap",
 });
 
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-space-mono",
-  display: "swap",
-});
-
-const caveat = Caveat({
-  subsets: ["latin"],
-  weight: ["700"],
-  variable: "--font-caveat",
+// Texto corrido e informações miúdas
+const barlow = localFont({
+  src: [
+    { path: "./fonts/barlow-500.woff2", weight: "500" },
+    { path: "./fonts/barlow-700.woff2", weight: "700" },
+  ],
+  variable: "--font-barlow",
   display: "swap",
 });
 
@@ -67,7 +58,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1E4DB7",
+  themeColor: "#D92B1C",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -77,12 +68,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${spaceGrotesk.variable} ${archivoBlack.variable} ${spaceMono.variable} ${caveat.variable} h-full antialiased`}
+      className={`${vendoGelinho.variable} ${duchaCompleta.variable} ${barlow.variable} h-full antialiased`}
     >
       <body className="paper-canvas min-h-full flex flex-col text-ink">
         <Suspense
           fallback={
-            <header className="sticky top-0 z-30 h-16 border-b-2 border-ink bg-paper-card safe-top" />
+            <header className="sticky top-0 z-30 h-16 bg-riso-red safe-top" />
           }
         >
           <Header />

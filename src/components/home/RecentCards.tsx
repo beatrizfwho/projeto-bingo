@@ -63,7 +63,7 @@ export function RecentCards({
           action={
             <Link
               href="/cartela/nova"
-              className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border-2 border-ink bg-riso-blue px-6 text-base font-bold text-paper-card shadow-[3px_3px_0_#1a1816] hover:bg-riso-blue-dark transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue focus-visible:ring-offset-2"
+              className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 inked cut bg-riso-blue px-6 font-display text-xl leading-none text-paper-card hover:bg-riso-blue-dark transition-all active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue focus-visible:ring-offset-2"
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
               Criar primeira cartela
@@ -76,16 +76,13 @@ export function RecentCards({
 
   return (
     <section aria-labelledby="recent-cards-heading" className="space-y-3.5">
-      <div className="flex items-center justify-between border-b-2 border-ink pb-2">
+      <div className="flex items-center justify-between">
         <h2
           id="recent-cards-heading"
-          className="font-display text-lg sm:text-xl uppercase tracking-tight text-ink"
+          className="font-display text-3xl text-ink"
         >
           Cartelas recentes
         </h2>
-        <span className="font-mono text-xs font-bold uppercase text-ink-soft">
-          Por uso
-        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -102,25 +99,25 @@ export function RecentCards({
               <div>
                 <div className="flex items-start justify-between gap-2 border-b-2 border-dashed border-ink/20 pb-3">
                   <div className="min-w-0">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    <span className="font-mono text-xs font-bold uppercase text-ink-soft">
                       {serial}
                     </span>
-                    <h3 className="truncate font-display text-lg text-ink leading-snug">
+                    <h3 className="truncate font-display text-2xl text-ink leading-snug">
                       {card.name}
                     </h3>
-                    <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] font-bold text-ink-soft">
+                    <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-bold text-ink-soft">
                       <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{formatShortDate(card.createdAt)}</span>
                     </p>
                   </div>
 
                   {isComplete ? (
-                    <span className="inline-flex shrink-0 -rotate-2 items-center gap-1 rounded-md border-2 border-ink bg-riso-green px-2.5 py-1 font-mono text-xs font-bold text-ink shadow-[2px_2px_0_#1a1816]">
+                    <span className="inline-flex shrink-0 -rotate-2 items-center gap-1 rounded-md border-2 border-ink bg-riso-green px-2.5 py-1 font-mono text-xs font-bold text-ink">
                       <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                       BINGO!
                     </span>
                   ) : (
-                    <span className="inline-flex shrink-0 items-center rounded-md border-2 border-ink bg-paper-aged px-2.5 py-1 font-mono text-xs font-bold text-ink">
+                    <span className="inline-flex shrink-0 items-center font-display text-3xl leading-none text-riso-red">
                       {progress.percentage}%
                     </span>
                   )}
@@ -128,13 +125,13 @@ export function RecentCards({
 
                 <div className="mt-3.5">
                   <div className="flex items-center justify-between font-mono text-xs font-bold text-ink-soft">
-                    <span>CARIMBADOS</span>
+                    <span>Carimbados</span>
                     <span className="text-ink">
                       {progress.markedCount}/{progress.totalCount}
                     </span>
                   </div>
                   <div
-                    className="mt-1.5 h-3 w-full overflow-hidden rounded-md border-2 border-ink bg-paper"
+                    className="mt-1.5 h-3 w-full overflow-hidden rounded-md bg-ink/15"
                     role="progressbar"
                     aria-valuenow={progress.percentage}
                     aria-valuemin={0}
@@ -154,7 +151,7 @@ export function RecentCards({
               <div className="mt-5 flex items-center gap-2">
                 <Link
                   href={`/cartela/${card.id}`}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-riso-blue px-4 text-sm font-bold text-paper-card shadow-[2px_2px_0_#1a1816] transition-all hover:bg-riso-blue-dark active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue focus-visible:ring-offset-2"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 inked cut bg-riso-blue px-4 font-display text-lg leading-none text-paper-card transition-all hover:bg-riso-blue-dark active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue focus-visible:ring-offset-2"
                 >
                   <Play className="h-4 w-4" aria-hidden="true" />
                   Abrir cartela
@@ -163,7 +160,7 @@ export function RecentCards({
                 <Link
                   href={`/cartela/nova?editar=${card.id}`}
                   aria-label={`Editar ${card.name}`}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-paper text-ink transition-colors hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center cut inked bg-riso-yellow text-ink transition-colors hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
                 >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -172,7 +169,7 @@ export function RecentCards({
                   type="button"
                   onClick={() => onRequestDelete(card)}
                   aria-label={`Excluir ${card.name}`}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-riso-pink/70 text-ink transition-colors hover:bg-riso-red hover:text-paper-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue cursor-pointer"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center cut inked bg-riso-pink text-ink transition-colors hover:bg-riso-red hover:text-paper-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>

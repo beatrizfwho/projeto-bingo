@@ -116,7 +116,7 @@ export function BingoGameScreen() {
           action={
             <Link
               href="/"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-riso-blue px-6 text-base font-bold text-paper-card shadow-[3px_3px_0_#1a1816] hover:bg-riso-blue-dark"
+              className="inline-flex min-h-12 items-center justify-center gap-2 inked cut bg-riso-blue px-6 font-display text-xl text-paper-card hover:bg-riso-blue-dark"
             >
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               Voltar para o início
@@ -146,15 +146,15 @@ export function BingoGameScreen() {
           <Link
             href="/"
             aria-label="Voltar para a tela inicial"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-paper-card text-ink shadow-[2px_2px_0_#1a1816] hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
+            className="flex h-11 w-11 shrink-0 items-center justify-center cut inked bg-paper-card text-ink hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate font-display text-xl sm:text-2xl uppercase tracking-tight text-ink leading-tight">
+            <h1 className="line-clamp-2 font-display text-[1.65rem] sm:text-3xl text-ink leading-none">
               {card.name}
             </h1>
-            <p className="font-mono text-[11px] font-bold uppercase text-ink-soft">
+            <p className="font-mono text-sm text-ink-soft">
               Toque nos números para carimbar
             </p>
           </div>
@@ -163,7 +163,7 @@ export function BingoGameScreen() {
         <Link
           href={`/cartela/nova?editar=${card.id}`}
           aria-label={`Editar ${card.name}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-paper-card text-ink shadow-[2px_2px_0_#1a1816] hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
+          className="flex h-11 w-11 shrink-0 items-center justify-center cut inked bg-paper-card text-ink hover:bg-riso-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
         </Link>
@@ -172,12 +172,12 @@ export function BingoGameScreen() {
       {/* Non-blocking celebration / one-away banner */}
       <div aria-live="polite" className="space-y-2">
         {evaluation.isFullCard && (
-          <div className="animate-celebrate flex items-center gap-3 rounded-2xl border-2 border-ink bg-riso-green p-4 text-ink shadow-[4px_4px_0_#1a1816]">
+          <div className="animate-celebrate flex items-center gap-3 cut inked bg-riso-green p-4 text-ink">
             <div className="flex h-11 w-11 shrink-0 -rotate-3 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink">
               <Trophy className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <p className="font-display text-lg uppercase leading-tight">
+              <p className="font-display text-2xl leading-none">
                 BINGO! Cartela completa!
               </p>
               <p className="text-xs sm:text-sm font-medium">
@@ -189,9 +189,9 @@ export function BingoGameScreen() {
         )}
 
         {!evaluation.isFullCard && evaluation.oneAwayMessage && (
-          <div className="animate-celebrate flex items-center gap-2.5 rounded-xl border-2 border-ink bg-riso-yellow px-4 py-3 text-ink shadow-[3px_3px_0_#1a1816]">
+          <div className="animate-celebrate flex items-center gap-2.5 cut inked bg-riso-yellow px-4 py-3 text-ink">
             <BellRing className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <p className="font-display text-sm uppercase tracking-tight">
+            <p className="font-display text-xl leading-none">
               {evaluation.oneAwayMessage}
             </p>
           </div>

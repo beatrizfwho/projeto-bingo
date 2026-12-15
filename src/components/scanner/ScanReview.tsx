@@ -7,7 +7,6 @@ import {
   Check,
   Keyboard,
   RefreshCw,
-  Star,
 } from "lucide-react";
 import type { BingoCard, BingoGrid } from "@/features/cards/card.types";
 import {
@@ -155,7 +154,7 @@ export function ScanReview({
       {/* Review Banner */}
       <div
         className={cn(
-          "flex items-start gap-3 rounded-2xl border-2 border-ink p-4 shadow-[3px_3px_0_#1a1816]",
+          "flex items-start gap-3 cut inked p-4",
           remainingUncertainCount > 0 ? "bg-riso-yellow" : "bg-riso-green"
         )}
       >
@@ -171,7 +170,7 @@ export function ScanReview({
           />
         )}
         <div className="text-ink">
-          <p className="font-display text-sm sm:text-base uppercase">
+          <p className="font-display text-xl leading-none">
             {remainingUncertainCount > 0
               ? `Revise ${remainingUncertainCount} ${
                   remainingUncertainCount === 1
@@ -190,7 +189,7 @@ export function ScanReview({
       <div className="print-sheet rounded-2xl p-4 sm:p-5">
         <label
           htmlFor="scan-card-name"
-          className="block font-mono text-xs font-bold uppercase tracking-wider text-ink-soft"
+          className="block font-mono text-xs font-bold uppercase text-ink-soft"
         >
           Nome da cartela
         </label>
@@ -201,7 +200,7 @@ export function ScanReview({
           onChange={(e) => setName(e.target.value)}
           placeholder={initialName}
           maxLength={48}
-          className="mt-2 h-12 w-full rounded-xl border-2 border-ink bg-paper px-4 text-base font-bold text-ink focus:bg-paper-card focus:outline-none focus:ring-2 focus:ring-riso-blue"
+          className="mt-2 h-12 w-full rounded-xl border-2 border-ink bg-white/55 px-4 text-base font-bold text-ink focus:bg-paper-card focus:outline-none focus:ring-2 focus:ring-riso-blue"
         />
       </div>
 
@@ -215,10 +214,10 @@ export function ScanReview({
                 key={col.letter}
                 className="flex flex-col items-center rounded-lg border-2 border-ink bg-paper-aged py-1.5 text-center"
               >
-                <span className="font-display text-base text-ink leading-none">
+                <span className="font-display text-3xl text-ink leading-none">
                   {col.letter}
                 </span>
-                <span className="mt-0.5 font-mono text-[10px] font-bold text-ink-soft leading-none">
+                <span className="mt-0.5 font-mono text-xs font-bold text-ink-soft leading-none">
                   {col.min}–{col.max}
                 </span>
               </div>
@@ -235,10 +234,9 @@ export function ScanReview({
                       key={key}
                       className="flex aspect-square flex-col items-center justify-center rounded-lg border-2 border-ink bg-riso-yellow text-ink select-none"
                     >
-                      <Star className="h-4 w-4 fill-ink" aria-hidden="true" />
-                      <span className="font-mono text-[10px] font-bold">
-                        LIVRE
-                      </span>
+                      <span className="-rotate-12 font-display text-xl leading-none text-riso-red sm:text-2xl">
+                      Livre
+                    </span>
                     </div>
                   );
                 }
@@ -270,14 +268,14 @@ export function ScanReview({
                       aria-invalid={showError}
                       placeholder="?"
                       className={cn(
-                        "h-full w-full rounded-lg border-2 text-center font-display text-lg sm:text-2xl outline-none transition-all",
+                        "h-full w-full rounded-lg border-2 text-center font-display text-3xl sm:text-4xl outline-none transition-all",
                         showError
                           ? "border-riso-red bg-riso-pink/60 text-ink"
                           : isHighlightedUncertain
                             ? "border-ink bg-riso-yellow/75 text-ink"
                             : "border-ink bg-paper-card text-ink",
                         isSelected &&
-                          "border-riso-blue shadow-[2px_2px_0_#1e4db7]"
+                          "border-riso-blue"
                       )}
                     />
                     {isHighlightedUncertain && (
@@ -300,7 +298,7 @@ export function ScanReview({
 
           {/* Selected cell inspector with thumbnail */}
           {selectedCell && !isFreeCell(selectedCell.row, selectedCell.col) && (
-            <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-ink/40 bg-paper p-3">
+            <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-ink/40 bg-white/55 p-3">
               {selectedMeta?.thumbnailDataUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -331,10 +329,10 @@ export function ScanReview({
 
         {/* Warped Photo Reference */}
         <div className="print-sheet rounded-2xl p-4 sm:p-5 space-y-2.5">
-          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+          <h3 className="font-mono text-xs font-bold uppercase text-ink">
             Foto enquadrada para conferência
           </h3>
-          <div className="overflow-hidden rounded-xl border-2 border-ink bg-paper">
+          <div className="overflow-hidden rounded-xl border-2 border-ink bg-white/55">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={warpedPreviewUrl}

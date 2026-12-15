@@ -66,7 +66,7 @@ export function ImagePicker({
     <div className="space-y-4">
       <div className="print-sheet rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-16 w-16 -rotate-3 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink shadow-[3px_3px_0_#1a1816]">
+          <div className="mx-auto flex h-16 w-16 -rotate-3 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink">
             <Camera className="h-8 w-8" aria-hidden="true" />
           </div>
           <h2 className="font-display text-lg sm:text-xl uppercase text-ink">

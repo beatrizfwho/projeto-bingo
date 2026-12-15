@@ -21,8 +21,8 @@ const COLUMN_HEADER_STYLES = [
   "bg-riso-blue text-paper-card",
   "bg-riso-red text-paper-card",
   "bg-riso-yellow text-ink",
-  "bg-riso-green text-ink",
-  "bg-riso-sky text-ink",
+  "bg-riso-green text-paper-card",
+  "bg-ink text-paper-card",
 ] as const;
 
 export function BingoCardBoard({
@@ -37,26 +37,21 @@ export function BingoCardBoard({
   return (
     <section
       aria-label="Cartela de bingo"
-      className="print-sheet relative mx-auto w-full max-w-lg rounded-2xl p-3 sm:p-4"
+      className="print-sheet relative mx-auto w-full max-w-lg p-3 pt-4 sm:p-5"
     >
-      {/* Cabeçalho impresso estilo cartela de papel brasileira */}
-      <div className="mb-2.5 flex items-center justify-between px-1">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          CARTELA OFICIAL • 75 BOLAS
-        </span>
-        <span className="font-script text-xl font-bold leading-none text-riso-blue -rotate-2">
-          Boa sorte!
-        </span>
-      </div>
+      <p className="relative z-10 -mb-1 ml-auto w-fit -rotate-3 pr-2 font-script text-3xl leading-none text-riso-blue">
+        Boa sorte!
+      </p>
 
-      {/* Quadro principal com grade de tinta preta */}
-      <div className="overflow-hidden rounded-xl border-2 border-ink bg-ink">
-        {/* Cabeçalho B-I-N-G-O */}
-        <div className="grid grid-cols-5 gap-[2px] bg-ink border-b-2 border-ink">
+      <div className="border-2 border-ink">
+        {/* Cabeçalho B-I-N-G-O, cada letra com um pincel */}
+        <div className="grid grid-cols-5">
           {BINGO_COLUMNS.map((col, idx) => (
             <div
               key={col.letter}
-              className={`flex h-11 sm:h-13 items-center justify-center font-display text-2xl sm:text-3xl tracking-tight ${COLUMN_HEADER_STYLES[idx]}`}
+              className={`inked flex h-16 items-center justify-center text-5xl leading-none sm:h-20 sm:text-6xl ${
+                idx % 2 === 0 ? "font-display" : "font-script"
+              } ${COLUMN_HEADER_STYLES[idx]}`}
             >
               {col.letter}
             </div>
@@ -64,7 +59,7 @@ export function BingoCardBoard({
         </div>
 
         {/* Grade 5x5 com divisórias finas de impressão */}
-        <div className="grid grid-cols-5 gap-[2px] bg-ink">
+        <div className="grid grid-cols-5 border-t-2 border-ink">
           {Array.from({ length: GRID_SIZE }, (_, row) =>
             Array.from({ length: GRID_SIZE }, (_, col) => {
               const key = cellKey(row, col);
@@ -76,6 +71,8 @@ export function BingoCardBoard({
                 <BingoCell
                   key={key}
                   value={value}
+                  row={row}
+                  col={col}
                   columnLetter={BINGO_COLUMNS[col].letter}
                   isFree={free}
                   isMarked={isMarked}
@@ -87,12 +84,6 @@ export function BingoCardBoard({
             })
           )}
         </div>
-      </div>
-
-      {/* Rodapé tipográfico de cartela */}
-      <div className="mt-2 flex items-center justify-between px-1 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
-        <span>TOQUE PARA CARIMBAR</span>
-        <span>LINHA • COLUNA • CARTELA CHEIA</span>
       </div>
     </section>
   );

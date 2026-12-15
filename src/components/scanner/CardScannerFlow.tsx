@@ -179,7 +179,7 @@ export function CardScannerFlow({
       role="alert"
       className="print-sheet rounded-2xl p-6 text-center space-y-4"
     >
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-ink bg-riso-pink text-ink shadow-[3px_3px_0_#1a1816]">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-ink bg-riso-pink text-ink">
         <AlertCircle className="h-7 w-7" aria-hidden="true" />
       </div>
       <div className="space-y-1.5">

@@ -232,7 +232,7 @@ export function CornerAdjuster({
                 }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full touch-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-yellow"
               >
-                <span className="h-6 w-6 rounded-full bg-riso-red border-2 border-paper-card shadow-[2px_2px_0_#1a1816]" />
+                <span className="h-6 w-6 rounded-full bg-riso-red border-2 border-paper-card" />
               </button>
             ))}
           </div>
