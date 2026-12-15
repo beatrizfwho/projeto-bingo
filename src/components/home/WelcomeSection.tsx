@@ -1,9 +1,4 @@
-export interface WelcomeSectionProps {
-  totalCards: number;
-  isLoading: boolean;
-}
-
-export function WelcomeSection({ totalCards, isLoading }: WelcomeSectionProps) {
+export function WelcomeSection() {
   return (
     <section className="print-sheet relative !bg-riso-yellow px-5 pt-7 pb-6 sm:px-8 sm:pt-9">
       <h1 className="leading-[0.86]">
@@ -18,21 +13,15 @@ export function WelcomeSection({ totalCards, isLoading }: WelcomeSectionProps) {
         </span>
       </h1>
 
-      {!isLoading && totalCards > 0 && (
-        <p
-          aria-live="polite"
-          className="splash absolute right-2 bottom-3 flex h-28 w-28 rotate-6 flex-col items-center justify-center bg-ink text-paper-card sm:top-8 sm:right-8 sm:bottom-auto sm:h-40 sm:w-40"
-        >
-          <span className="font-display text-4xl leading-none sm:text-5xl">
-            {totalCards}
-          </span>
-          <span className="font-script text-base leading-none sm:text-lg">
-            {totalCards === 1 ? "cartela" : "cartelas"}
-          </span>
-        </p>
-      )}
+      <div
+        aria-hidden="true"
+        className="absolute right-1 bottom-3 h-32 w-32 rotate-6 sm:top-8 sm:right-8 sm:bottom-auto sm:h-56 sm:w-56"
+      >
+        <span className="splash absolute inset-0 bg-ink" />
+        <span className="absolute inset-[13%] bg-[url(/textures/gato.webp)] bg-contain bg-center bg-no-repeat" />
+      </div>
 
-      <p className="mt-4 max-w-md text-lg leading-snug max-sm:pr-24 text-ink">
+      <p className="mt-4 max-w-md text-lg leading-snug max-sm:pr-28 text-ink">
         Cadastre sua cartela de papel por foto ou digitando os números, e
         carimbe cada bola sorteada aqui na tela.
       </p>

@@ -3,7 +3,7 @@
 :root {
   /* Papel e Jornal */
   --paper-bg: #e3cdab;
-  --paper-card: #faf8f2;
+  --paper-card: #fdfcf8;
   --paper-aged: #ebe6da;
 
   /* Tintas Riso / Cartaz Brasileiro */
@@ -81,18 +81,20 @@ body {
   background-blend-mode: multiply;
 }
 
-/* Papel claro é papel limpo, sem o grão escuro da tinta */
+/* Papel claro é papel branco amassado, sem o grão escuro da tinta */
 .inked.bg-paper-card {
-  background-image: url("/textures/papel-limpo.webp");
-  background-size: 720px;
+  background-image: url("/textures/papel-amassado.webp");
+  background-position: center;
+  background-size: max(100%, 540px) auto;
 }
 
 /* Folha de papel recortada à mão */
 .print-sheet,
 .print-sheet-sm {
   background-color: var(--paper-card);
-  background-image: url("/textures/papel-limpo.webp");
-  background-size: 720px;
+  background-image: url("/textures/papel-amassado.webp");
+  background-position: center;
+  background-size: cover;
   background-blend-mode: multiply;
 }
 
@@ -118,7 +120,7 @@ body {
 
 /* Carimbo gasto: 18 marcas reais num sprite 6 x 3, usado como máscara */
 .carimbo {
-  background-color: #f23c28;
+  background-color: rgb(242 60 40 / 0.72);
   mix-blend-mode: multiply;
   -webkit-mask: url("/textures/carimbos.webp") var(--cx, 0%) var(--cy, 0%) / 600% 300% no-repeat;
   mask: url("/textures/carimbos.webp") var(--cx, 0%) var(--cy, 0%) / 600% 300% no-repeat;
