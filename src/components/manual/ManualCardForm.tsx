@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, Check, Eraser, RotateCcw, Star } from "lucide-react";
+import { AlertCircle, Check, Eraser, RotateCcw } from "lucide-react";
 import type { BingoCard, BingoGrid } from "@/features/cards/card.types";
 import {
   BINGO_COLUMNS,
@@ -17,6 +17,7 @@ import {
 } from "@/features/cards/card.utils";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { FreeMascot } from "@/components/bingo/FreeMascot";
 import { cn } from "@/lib/utils";
 
 export interface ManualCardFormProps {
@@ -195,7 +196,7 @@ export function ManualCardForm({
       <div className="print-sheet rounded-2xl p-4 sm:p-5">
         <label
           htmlFor="card-name-input"
-          className="block font-mono text-xs font-bold uppercase tracking-wider text-ink-soft"
+          className="block font-mono text-xs font-bold uppercase text-ink-soft"
         >
           Nome da cartela
         </label>
@@ -206,7 +207,7 @@ export function ManualCardForm({
           onChange={(e) => setName(e.target.value)}
           placeholder={initialName}
           maxLength={48}
-          className="mt-2 h-12 w-full rounded-xl border-2 border-ink bg-paper px-4 text-base font-bold text-ink placeholder:text-ink-muted focus:bg-paper-card focus:outline-none focus:ring-2 focus:ring-riso-blue"
+          className="mt-2 h-12 w-full rounded-xl border-2 border-ink bg-white/55 px-4 text-base font-bold text-ink placeholder:text-ink-muted focus:bg-paper-card focus:outline-none focus:ring-2 focus:ring-riso-blue"
         />
       </div>
 
@@ -214,7 +215,7 @@ export function ManualCardForm({
       <div className="print-sheet rounded-2xl p-3.5 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-ink/20 pb-3">
           <div>
-            <h2 className="font-display text-base sm:text-lg uppercase text-ink">
+            <h2 className="font-display text-2xl leading-none text-ink">
               Números da cartela
             </h2>
             <p className="font-mono text-xs font-bold text-ink-soft">
@@ -244,12 +245,12 @@ export function ManualCardForm({
                   : "bg-paper-aged text-ink"
               )}
             >
-              <span className="font-display text-base sm:text-lg leading-none">
+              <span className="font-display text-3xl leading-none">
                 {col.letter}
               </span>
               <span
                 className={cn(
-                  "mt-0.5 font-mono text-[10px] font-bold leading-none",
+                  "mt-0.5 font-mono text-xs font-bold leading-none",
                   activeCell?.col === col.index
                     ? "text-paper-card/90"
                     : "text-ink-soft"
@@ -273,10 +274,7 @@ export function ManualCardForm({
                     aria-label="Casa central livre"
                     className="flex aspect-square flex-col items-center justify-center rounded-lg border-2 border-ink bg-riso-yellow text-ink select-none"
                   >
-                    <Star className="h-4 w-4 fill-ink mb-0.5" aria-hidden="true" />
-                    <span className="font-mono text-[10px] sm:text-xs font-bold tracking-wider">
-                      LIVRE
-                    </span>
+                    <FreeMascot className="h-[92%] w-[92%]" />
                   </div>
                 );
               }
@@ -302,15 +300,15 @@ export function ManualCardForm({
                     aria-invalid={showError}
                     placeholder="·"
                     className={cn(
-                      "h-full w-full rounded-lg border-2 text-center font-display text-lg sm:text-2xl transition-all outline-none",
+                      "h-full w-full rounded-lg border-2 text-center font-display text-3xl sm:text-4xl transition-all outline-none",
                       "placeholder:text-ink-muted/50",
                       showError
                         ? "border-riso-red bg-riso-pink/55 text-ink"
                         : isActive
-                          ? "border-riso-blue bg-riso-sky/30 text-ink shadow-[2px_2px_0_#1e4db7]"
+                          ? "border-riso-blue bg-riso-yellow/50 text-ink"
                           : rawInputs[row][col]
                             ? "border-ink bg-paper-card text-ink"
-                            : "border-ink/40 bg-paper text-ink"
+                            : "border-ink/40 bg-white/55 text-ink"
                     )}
                   />
                   {showError && (
@@ -349,7 +347,7 @@ export function ManualCardForm({
 
         {/* Quick number picker for active column */}
         {activeCell && activeColConfig && (
-          <div className="mt-4 rounded-xl border-2 border-dashed border-ink/40 bg-paper p-3">
+          <div className="mt-4 rounded-xl border-2 border-dashed border-ink/40 bg-white/55 p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="font-mono text-xs font-bold uppercase text-ink">
                 Coluna {activeColConfig.letter} ({activeColConfig.min}–
@@ -379,10 +377,10 @@ export function ManualCardForm({
                     disabled={isUsedElsewhere}
                     onClick={() => handleQuickPickNumber(num)}
                     className={cn(
-                      "min-h-11 rounded-lg border-2 font-mono text-sm font-bold transition-all cursor-pointer",
+                      "min-h-11 rounded-lg border-2 font-display text-xl leading-none transition-all cursor-pointer",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue",
                       isSelectedHere
-                        ? "border-ink bg-riso-blue text-paper-card shadow-[2px_2px_0_#1a1816]"
+                        ? "border-ink bg-riso-blue text-paper-card"
                         : isUsedElsewhere
                           ? "border-ink/15 bg-paper-aged text-ink-muted line-through cursor-not-allowed"
                           : "border-ink/40 bg-paper-card text-ink hover:border-ink hover:bg-riso-yellow active:scale-95"

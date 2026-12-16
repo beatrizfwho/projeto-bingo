@@ -1,102 +1,131 @@
 "use client";
 
-import { Check, Star } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { BingoColumnLetter } from "@/features/cards/card.types";
+import { FreeMascot } from "@/components/bingo/FreeMascot";
 import { cn } from "@/lib/utils";
 
 export interface BingoCellProps {
   value: number | null;
+  row: number;
+  col: number;
   columnLetter: BingoColumnLetter;
   isFree: boolean;
   isMarked: boolean;
   isInCompletedLine: boolean;
   isLastMarked: boolean;
-  onToggle?: (value: number) => void;
+  /** Sem onMark, a casa é só leitura. */
+  onMark?: (value: number) => void;
+}
+
+/** Carimbos mais cheios do sprite 6 x 3: os muito falhados somem atrás do número. */
+const STAMPS = [1, 3, 4, 6, 8, 10, 13, 16, 17];
+
+/** Sorteia o pincel pelo número: espalha as fontes sem trocar a cada toque na tela. */
+function usesThinBrush(value: number): boolean {
+  return (value * value * 3 + value * 3) % 13 < 6.5;
+}
+
+/** Cada número recebe sempre o mesmo carimbo, com giro e desvio de mão próprios. */
+function stampStyle(value: number): CSSProperties {
+  const stamp = STAMPS[(value * 7) % STAMPS.length];
+  return {
+    "--cx": `${(stamp % 6) * 20}%`,
+    "--cy": `${Math.floor(stamp / 6) * 50}%`,
+    rotate: `${(value * 47) % 360}deg`,
+    translate: `${((value * 13) % 9) - 4}% ${((value * 29) % 9) - 4}%`,
+  } as CSSProperties;
 }
 
 export function BingoCell({
   value,
+  row,
+  col,
   columnLetter,
   isFree,
   isMarked,
   isInCompletedLine,
   isLastMarked,
-  onToggle,
+  onMark,
 }: BingoCellProps) {
+  const lines = cn(
+    "border-ink/55",
+    col < 4 && "border-r-[1.5px]",
+    row < 4 && "border-b-[1.5px]"
+  );
+
   if (isFree || value === null) {
     return (
       <div
         role="img"
         aria-label="Casa livre, sempre marcada"
         className={cn(
-          "relative flex aspect-square items-center justify-center p-1 select-none",
-          isInCompletedLine ? "bg-riso-yellow" : "bg-riso-yellow/80"
+          "inked flex aspect-square items-center justify-center bg-riso-yellow select-none",
+          lines
         )}
       >
-        <div className="flex h-full w-full -rotate-3 flex-col items-center justify-center rounded-md border-2 border-dashed border-ink bg-riso-yellow/90 px-0.5 text-ink">
-          <Star className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-ink" aria-hidden="true" />
-          <span className="mt-0.5 font-mono text-[9px] sm:text-[11px] font-bold tracking-wider uppercase leading-none">
-            LIVRE
-          </span>
-        </div>
+        <FreeMascot className="h-[92%] w-[92%]" />
       </div>
     );
   }
 
-  return (
-    <button
-      type="button"
-      onClick={() => onToggle?.(value)}
-      aria-pressed={isMarked}
-      aria-label={`${columnLetter} ${value}, ${isMarked ? "marcado" : "não marcado"}`}
-      className={cn(
-        "relative flex aspect-square min-h-11 w-full items-center justify-center transition-colors duration-100 cursor-pointer select-none overflow-hidden",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-riso-blue",
-        isInCompletedLine
-          ? "bg-riso-yellow/75"
-          : "bg-paper-card hover:bg-paper-aged/80"
-      )}
-    >
-      {/* Carimbo vermelho (dauber ink blotch) quando marcado */}
+  const cellClass = cn(
+    "relative isolate flex aspect-square w-full items-center justify-center select-none",
+    lines,
+    isInCompletedLine && "bg-riso-yellow/80"
+  );
+
+  const content = (
+    <>
       {isMarked && (
         <span
           aria-hidden="true"
-          className={cn(
-            "animate-stamp pointer-events-none absolute inset-[10%] rounded-full border-2",
-            isInCompletedLine
-              ? "bg-riso-red border-ink shadow-[1px_1px_0_#1a1816]"
-              : "bg-riso-red/92 border-riso-red-dark"
-          )}
+          style={stampStyle(value)}
+          className="carimbo animate-stamp pointer-events-none absolute -inset-[2%]"
         />
       )}
 
-      {/* Aro de marcador azul caneta para destacar o último número marcado */}
+      {/* Círculo de caneta no último número cantado */}
       {isLastMarked && isMarked && (
-        <span
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-[4%] rounded-full border-2 border-dashed border-riso-blue -rotate-6"
-        />
+          viewBox="0 0 100 100"
+          className="pointer-events-none absolute -inset-[9%] z-10 h-[118%] w-[118%] fill-none stroke-riso-blue stroke-[5] [stroke-linecap:round]"
+        >
+          <path d="M62 7C35 1 8 20 6 49c-2 28 20 46 46 45 27-1 44-21 42-47C92 22 72 6 46 9" />
+        </svg>
       )}
 
-      {/* Número impresso em tipografia de cartaz */}
       <span
         className={cn(
-          "relative z-10 font-display text-xl sm:text-3xl leading-none tracking-tight transition-transform",
-          isMarked ? "text-paper-card scale-95" : "text-ink"
+          "relative leading-none text-ink",
+          usesThinBrush(value)
+            ? "font-script text-[11.2cqw]"
+            : "font-display text-[12.4cqw]"
         )}
       >
         {value}
       </span>
+    </>
+  );
 
-      {/* Indicador não cromático de acessibilidade (check no canto) */}
-      {isMarked && (
-        <span
-          aria-hidden="true"
-          className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 z-20 flex h-4 w-4 items-center justify-center rounded-full border border-ink bg-paper-card text-ink"
-        >
-          <Check className="h-2.5 w-2.5 stroke-[3.2]" />
-        </span>
+  if (!onMark) return <div className={cellClass}>{content}</div>;
+
+  return (
+    <button
+      type="button"
+      // Casa carimbada não responde ao toque: quem desfaz é o botão Desfazer
+      onClick={() => !isMarked && onMark(value)}
+      aria-pressed={isMarked}
+      aria-disabled={isMarked}
+      aria-label={`${columnLetter} ${value}, ${isMarked ? "marcado" : "não marcado"}`}
+      className={cn(
+        cellClass,
+        "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-riso-blue",
+        isMarked ? "cursor-default" : "cursor-pointer hover:bg-riso-yellow/25"
       )}
+    >
+      {content}
     </button>
   );
 }

@@ -35,7 +35,7 @@ export function ScanProgress({ progress, onCancel }: ScanProgressProps) {
       role="status"
       aria-live="polite"
     >
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink shadow-[3px_3px_0_#1a1816]">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink">
         <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
       </div>
 

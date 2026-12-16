@@ -16,12 +16,14 @@ import { ImagePicker } from "./ImagePicker";
 import { CornerAdjuster } from "./CornerAdjuster";
 import { ScanProgress } from "./ScanProgress";
 import { ScanReview } from "./ScanReview";
+import { ScreenBar } from "@/components/layout/ScreenBar";
 import { Button } from "@/components/ui/Button";
 
 export interface CardScannerFlowProps {
   existingCards: BingoCard[];
   initialName: string;
   onSaveCard: (data: { name: string; numbers: BingoGrid }) => void;
+  onBack: () => void;
   onSwitchToManual: (partialGrid?: BingoGrid) => void;
 }
 
@@ -31,6 +33,7 @@ export function CardScannerFlow({
   existingCards,
   initialName,
   onSaveCard,
+  onBack,
   onSwitchToManual,
 }: CardScannerFlowProps) {
   const [step, setStep] = useState<ScannerStep>("pick");
@@ -46,7 +49,6 @@ export function CardScannerFlow({
   const [scanResult, setScanResult] = useState<ScanPostValidationResult | null>(
     null
   );
-  const [warpedPreviewUrl, setWarpedPreviewUrl] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
 
   const abortRef = useRef<AbortController | null>(null);
@@ -73,7 +75,6 @@ export function CardScannerFlow({
     setImageUrl(null);
     setImageEl(null);
     setScanResult(null);
-    setWarpedPreviewUrl("");
     setErrorMessage("");
     setCorners(DEFAULT_CORNERS);
     setStep("pick");
@@ -112,7 +113,6 @@ export function CardScannerFlow({
       });
 
       setScanResult(output.validation);
-      setWarpedPreviewUrl(output.warpedPreviewUrl);
       setStep("review");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -135,15 +135,24 @@ export function CardScannerFlow({
 
   if (step === "pick") {
     return (
-      <ImagePicker
-        onImageSelected={handleImageSelected}
-        onFallbackManual={() => onSwitchToManual()}
-      />
+      <>
+        <ScreenBar
+          title="Fotografar cartela"
+          backLabel="Voltar para escolha de cadastro"
+          onBack={onBack}
+        />
+        <ImagePicker
+          onImageSelected={handleImageSelected}
+          onFallbackManual={() => onSwitchToManual()}
+        />
+      </>
     );
   }
 
   if (step === "corners" && imageUrl && imageEl) {
     return (
+      <>
+      <ScreenBar title="Enquadrar" backLabel="Trocar foto" onBack={resetToPick} />
       <CornerAdjuster
         imageUrl={imageUrl}
         imageWidth={imageEl.naturalWidth || imageEl.width}
@@ -153,33 +162,43 @@ export function CardScannerFlow({
         onConfirm={handleConfirmCorners}
         onChangeImage={resetToPick}
       />
+      </>
     );
   }
 
   if (step === "scanning") {
-    return <ScanProgress progress={progress} onCancel={handleCancelScan} />;
+    return (
+      <>
+        <ScreenBar
+          title="Lendo números"
+          backLabel="Cancelar leitura"
+          onBack={handleCancelScan}
+        />
+        <ScanProgress progress={progress} onCancel={handleCancelScan} />
+      </>
+    );
   }
 
   if (step === "review" && scanResult) {
     return (
       <ScanReview
         scanResult={scanResult}
-        warpedPreviewUrl={warpedPreviewUrl}
         existingCards={existingCards}
         initialName={initialName}
-        onConfirmSave={onSaveCard}
+        onStart={onSaveCard}
         onRescan={resetToPick}
-        onFallbackManual={(partial) => onSwitchToManual(partial)}
       />
     );
   }
 
   return (
+    <>
+    <ScreenBar title="Não deu certo" backLabel="Tentar outra foto" onBack={resetToPick} />
     <div
       role="alert"
       className="print-sheet rounded-2xl p-6 text-center space-y-4"
     >
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-ink bg-riso-pink text-ink shadow-[3px_3px_0_#1a1816]">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-ink bg-riso-pink text-ink">
         <AlertCircle className="h-7 w-7" aria-hidden="true" />
       </div>
       <div className="space-y-1.5">
@@ -202,5 +221,6 @@ export function CardScannerFlow({
         </Button>
       </div>
     </div>
+    </>
   );
 }

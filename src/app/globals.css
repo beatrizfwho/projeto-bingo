@@ -2,22 +2,22 @@
 
 :root {
   /* Papel e Jornal */
-  --paper-bg: #f1e9d8;
-  --paper-card: #faf6ec;
-  --paper-aged: #e8dec8;
+  --paper-bg: #e3cdab;
+  --paper-card: #fdfcf8;
+  --paper-aged: #ebe6da;
 
   /* Tintas Riso / Cartaz Brasileiro */
   --ink: #1a1816;
-  --ink-soft: #524b42;
-  --ink-muted: #7a7165;
+  --ink-soft: #453d33;
+  --ink-muted: #6b5f50;
 
   /* Cores de Impressão e Carimbo */
-  --riso-blue: #1e4db7;
-  --riso-blue-dark: #15398c;
-  --riso-red: #d93829;
+  --riso-blue: #1747b5;
+  --riso-blue-dark: #10368e;
+  --riso-red: #d92b1c;
   --riso-red-dark: #b4281b;
-  --riso-yellow: #f4c430;
-  --riso-green: #7bc496;
+  --riso-yellow: #fbc21b;
+  --riso-green: #2f9e58;
   --riso-green-ink: #1f7a47;
   --riso-pink: #f29a9a;
   --riso-sky: #7cb4eb;
@@ -40,51 +40,95 @@
   --color-riso-pink: var(--riso-pink);
   --color-riso-sky: var(--riso-sky);
 
-  --font-sans: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
-  --font-display: var(--font-archivo-black), "Archivo Black", Impact, sans-serif;
-  --font-mono: var(--font-space-mono), "Space Mono", monospace;
-  --font-script: var(--font-caveat), "Caveat", cursive;
+  --font-sans: var(--font-barlow), "Arial Narrow", sans-serif;
+  --font-mono: var(--font-barlow), "Arial Narrow", sans-serif;
+  --font-display: var(--font-gelinho), Impact, sans-serif;
+  --font-script: var(--font-ducha), cursive;
+
+  /* Papel cortado na tesoura: nada de cantinho arredondado */
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+}
+
+html {
+  background-color: var(--paper-bg);
 }
 
 html,
 body {
-  background-color: var(--paper-bg);
   color: var(--ink);
-  font-family: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+  font-family: var(--font-barlow), "Arial Narrow", sans-serif;
+  font-weight: 500;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Textura sutil de papel jornal amassado + grão de impressão */
-.paper-canvas {
-  background-color: var(--paper-bg);
-  background-image:
-    radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, 0.45) 0%, transparent 48%),
-    radial-gradient(ellipse at 85% 28%, rgba(168, 146, 110, 0.14) 0%, transparent 45%),
-    linear-gradient(128deg, transparent 38%, rgba(26, 24, 22, 0.03) 40%, rgba(255, 255, 255, 0.22) 41.5%, transparent 44%),
-    linear-gradient(218deg, transparent 58%, rgba(26, 24, 22, 0.025) 60%, rgba(255, 255, 255, 0.18) 61.5%, transparent 64%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
-  background-attachment: fixed;
+/* Mesa forrada de papel kraft (camada fixa própria: background-attachment engasga no celular) */
+.paper-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper-bg) url("/textures/papel-kraft.webp") center / cover;
 }
 
-/* Folha de papel impressa com borda de tinta e sombra dura */
-.print-sheet {
-  background-color: var(--paper-card);
-  border: 2px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E");
+/* Tinta chapada sobre papel: o grão escurece qualquer cor de fundo */
+.inked {
+  background-image: url("/textures/grao-tinta.webp");
+  background-size: 900px;
+  background-blend-mode: multiply;
 }
 
+/* Papel claro é papel branco amassado, sem o grão escuro da tinta */
+.inked.bg-paper-card {
+  background-image: url("/textures/papel-amassado.webp");
+  background-position: center;
+  background-size: max(100%, 540px) auto;
+}
+
+/* Folha de papel recortada à mão */
+.print-sheet,
 .print-sheet-sm {
   background-color: var(--paper-card);
-  border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
+  background-image: url("/textures/papel-amassado.webp");
+  background-position: center;
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+
+.print-sheet {
+  clip-path: polygon(0 5px, 34% 1px, 71% 4px, 100% 0, calc(100% - 3px) 46%, 100% calc(100% - 4px), 62% 100%, 27% calc(100% - 4px), 3px 100%, 1px 52%);
+}
+
+.cut {
+  clip-path: polygon(0 3px, 48% 0, 100% 2px, calc(100% - 3px) 55%, 100% 100%, 40% calc(100% - 2px), 2px 100%);
+}
+
+/* Splash de preço de mercadinho */
+.splash {
+  clip-path: polygon(50% 0, 59% 17%, 76% 5%, 77% 25%, 97% 24%, 86% 42%, 100% 55%, 82% 63%, 88% 84%, 68% 79%, 59% 100%, 46% 83%, 27% 96%, 26% 76%, 4% 78%, 15% 59%, 0 45%, 18% 37%, 10% 16%, 32% 21%);
+}
+
+/* Boneco da casa livre, impresso na mesma tinta dos números */
+.boneco {
+  background-color: currentColor;
+  -webkit-mask: url("/textures/boneco.webp") center / contain no-repeat;
+  mask: url("/textures/boneco.webp") center / contain no-repeat;
+}
+
+/* Carimbo gasto: 18 marcas reais num sprite 6 x 3, usado como máscara */
+.carimbo {
+  background-color: #f23c28;
+  mix-blend-mode: multiply;
+  -webkit-mask: url("/textures/carimbos.webp") var(--cx, 0%) var(--cy, 0%) / 600% 300% no-repeat;
+  mask: url("/textures/carimbos.webp") var(--cx, 0%) var(--cy, 0%) / 600% 300% no-repeat;
 }
 
 /* Efeito carimbo (dauber / selo de tinta) */
 .stamp-badge {
   border: 2px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
 }
 
 /* Faixa de marca-texto / marcador */
@@ -107,15 +151,15 @@ body {
 
 @keyframes stamp-press {
   0% {
-    transform: scale(1.28) rotate(-8deg);
+    transform: scale(1.28);
     opacity: 0.45;
   }
   60% {
-    transform: scale(0.95) rotate(2deg);
+    transform: scale(0.95);
     opacity: 1;
   }
   100% {
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
     opacity: 1;
   }
 }

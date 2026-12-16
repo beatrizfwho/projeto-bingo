@@ -49,8 +49,8 @@ export function HomeDashboard() {
       : null);
 
   return (
-    <div className="space-y-6">
-      <WelcomeSection totalCards={cards.length} isLoading={isLoading} />
+    <div className="space-y-6 pb-20 md:pb-5">
+      <WelcomeSection />
       <NewCardButton />
       <RecentCards
         cards={cards}

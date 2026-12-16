@@ -47,7 +47,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     >
       <div
         className={cn(
-          "pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-xl px-4 py-3 shadow-[4px_4px_0_#1a1816] animate-celebrate",
+          "pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-xl px-4 py-3 animate-celebrate",
           toneClasses[tone]
         )}
       >

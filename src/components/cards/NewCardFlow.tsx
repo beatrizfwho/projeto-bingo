@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Camera, Keyboard, Sparkles } from "lucide-react";
+import { ArrowLeft, Camera, Keyboard } from "lucide-react";
 import type { BingoGrid } from "@/features/cards/card.types";
 import { getNextDefaultCardName } from "@/features/cards/card.utils";
 import { useBingoCards } from "@/hooks/useBingoCards";
 import { ManualCardForm } from "@/components/manual/ManualCardForm";
 import { CardScannerFlow } from "@/components/scanner/CardScannerFlow";
+import { ScreenBar } from "@/components/layout/ScreenBar";
 import { Toast, type ToastMessage } from "@/components/ui/Toast";
 
 type FlowStep = "choose" | "manual" | "photo";
@@ -64,6 +65,11 @@ export function NewCardFlow() {
     });
   };
 
+  const backToChoose = () => {
+    setPrefilledGrid(undefined);
+    setStep("choose");
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -84,7 +90,7 @@ export function NewCardFlow() {
         </p>
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-riso-blue px-5 text-sm font-bold text-paper-card shadow-[2px_2px_0_#1a1816]"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-riso-blue px-5 text-sm font-bold text-paper-card"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Voltar ao início
@@ -95,51 +101,24 @@ export function NewCardFlow() {
 
   return (
     <div className="space-y-5">
-      {/* Top bar */}
-      <div className="flex items-center gap-3">
-        {step !== "choose" && !editingCard ? (
-          <button
-            type="button"
-            onClick={() => {
-              setPrefilledGrid(undefined);
-              setStep("choose");
-            }}
-            aria-label="Voltar para escolha de cadastro"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-paper-card text-ink shadow-[2px_2px_0_#1a1816] hover:bg-riso-yellow cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-        ) : (
-          <Link
-            href="/"
-            aria-label="Voltar para o início"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-paper-card text-ink shadow-[2px_2px_0_#1a1816] hover:bg-riso-yellow"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        )}
-
-        <div>
-          <h1 className="font-display text-xl sm:text-2xl uppercase tracking-tight text-ink leading-tight">
-            {editingCard
+      {/* No modo foto, cada etapa do scanner tem a própria barra */}
+      {(step !== "photo" || editingCard) && (
+        <ScreenBar
+          title={
+            editingCard
               ? `Editar ${editingCard.name}`
               : step === "manual"
                 ? "Preencher cartela"
-                : step === "photo"
-                  ? "Fotografar cartela"
-                  : "Nova cartela"}
-          </h1>
-          <p className="text-xs sm:text-sm font-medium text-ink-soft">
-            {editingCard
-              ? "Atualize o nome ou os números da sua cartela"
-              : step === "manual"
-                ? "Digite ou escolha os 24 números respeitando cada coluna"
-                : step === "photo"
-                  ? "Tire uma foto ou escolha da galeria para leitura assistida"
-                  : "Escolha como deseja cadastrar sua cartela física"}
-          </p>
-        </div>
-      </div>
+                : "Nova cartela"
+          }
+          backLabel={
+            step === "choose" || editingCard
+              ? "Voltar para o início"
+              : "Voltar para escolha de cadastro"
+          }
+          onBack={step === "choose" || editingCard ? undefined : backToChoose}
+        />
+      )}
 
       {/* Step: Choose */}
       {step === "choose" && !editingCard && (
@@ -149,20 +128,16 @@ export function NewCardFlow() {
             onClick={() => setStep("photo")}
             className="print-sheet group flex flex-col items-start rounded-2xl p-6 text-left transition-all hover:-translate-y-0.5 hover:bg-paper cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
           >
-            <div className="flex h-14 w-14 -rotate-3 items-center justify-center rounded-xl border-2 border-ink bg-riso-yellow text-ink shadow-[3px_3px_0_#1a1816]">
+            <div className="flex h-14 w-14 -rotate-3 items-center justify-center cut inked bg-riso-red text-paper-card">
               <Camera className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h2 className="mt-4 font-display text-lg uppercase text-ink">
+            <h2 className="mt-4 font-display text-3xl leading-none text-ink">
               Fotografar cartela
             </h2>
-            <p className="mt-1.5 text-sm text-ink-soft leading-relaxed">
-              Use a câmera ou uma foto da galeria com leitura assistida por OCR
-              e revisão rápida antes de salvar.
+            <p className="mt-1.5 text-base text-ink-soft leading-snug">
+              Use a câmera ou uma foto da galeria com leitura automática
+              e revise antes de salvar.
             </p>
-            <span className="mt-4 inline-flex items-center gap-1 rounded-md border-2 border-ink bg-riso-yellow px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-ink">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Mais rápido
-            </span>
           </button>
 
           <button
@@ -170,19 +145,16 @@ export function NewCardFlow() {
             onClick={() => setStep("manual")}
             className="print-sheet group flex flex-col items-start rounded-2xl p-6 text-left transition-all hover:-translate-y-0.5 hover:bg-paper cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-riso-blue"
           >
-            <div className="flex h-14 w-14 rotate-2 items-center justify-center rounded-xl border-2 border-ink bg-riso-blue text-paper-card shadow-[3px_3px_0_#1a1816]">
+            <div className="flex h-14 w-14 rotate-2 items-center justify-center cut inked bg-riso-blue text-paper-card">
               <Keyboard className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h2 className="mt-4 font-display text-lg uppercase text-ink">
+            <h2 className="mt-4 font-display text-3xl leading-none text-ink">
               Preencher manualmente
             </h2>
-            <p className="mt-1.5 text-sm text-ink-soft leading-relaxed">
+            <p className="mt-1.5 text-base text-ink-soft leading-snug">
               Digite ou toque nos números da grade 5×5 com validação em tempo
               real para cada coluna B-I-N-G-O.
             </p>
-            <span className="mt-4 inline-flex items-center rounded-md border-2 border-ink bg-riso-sky px-2.5 py-0.5 font-mono text-xs font-bold uppercase text-ink">
-              Precisão total
-            </span>
           </button>
         </div>
       )}
@@ -206,6 +178,7 @@ export function NewCardFlow() {
           existingCards={cards}
           initialName={defaultName}
           onSaveCard={handleSave}
+          onBack={backToChoose}
           onSwitchToManual={(partialGrid) => {
             setPrefilledGrid(partialGrid);
             setStep("manual");

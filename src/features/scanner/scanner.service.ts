@@ -30,7 +30,6 @@ export interface ScanCardOptions {
 
 export interface ScanCardOutput {
   validation: ScanPostValidationResult;
-  warpedPreviewUrl: string;
 }
 
 export async function scanBingoCardImage({
@@ -51,7 +50,6 @@ export async function scanBingoCardImage({
     outWidth,
     outHeight
   );
-  const warpedPreviewUrl = warpedCanvas.toDataURL("image/jpeg", 0.85);
 
   if (signal?.aborted) {
     throw new DOMException("Leitura cancelada pelo usuário.", "AbortError");
@@ -126,7 +124,6 @@ export async function scanBingoCardImage({
 
     return {
       validation: postValidateScannedGrid(rawGrid, confidences, thumbnails),
-      warpedPreviewUrl,
     };
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {

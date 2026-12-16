@@ -9,7 +9,6 @@ import {
   getCardById,
   updateMarkedNumbers,
 } from "@/features/cards/card.storage";
-import { calculateCardProgress } from "@/features/cards/card.utils";
 import {
   evaluateCardState,
   getLastMarkedNumber,
@@ -112,14 +111,6 @@ export function useBingoGame(cardId: string) {
     return false;
   }, [card]);
 
-  const progress = useMemo(
-    () =>
-      card
-        ? calculateCardProgress(card)
-        : { markedCount: 0, totalCount: 24, percentage: 0 },
-    [card]
-  );
-
   const evaluation = useMemo(
     () => (card ? evaluateCardState(card) : null),
     [card]
@@ -135,7 +126,6 @@ export function useBingoGame(cardId: string) {
     isLoading,
     storageError,
     clearStorageError: () => setStorageError(null),
-    progress,
     evaluation,
     lastMarked,
     toggleNumber,
