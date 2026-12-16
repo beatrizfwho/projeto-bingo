@@ -42,8 +42,9 @@ export async function scanBingoCardImage({
   const totalCells = 24;
   onProgress?.({ completedCells: 0, totalCells, stage: "preparing" });
 
-  const outWidth = 750;
-  const outHeight = hasHeader ? 900 : 750;
+  // 200 px per cell: enough resolution for small printed numbers.
+  const outWidth = 1000;
+  const outHeight = hasHeader ? 1200 : 1000;
   const warpedCanvas = warpPerspectiveToCanvas(
     image,
     corners,
@@ -66,14 +67,17 @@ export async function scanBingoCardImage({
     worker = await createWorker("eng");
     await worker.setParameters({
       tessedit_char_whitelist: "0123456789",
-      tessedit_pageseg_mode: PSM.SINGLE_WORD,
+      // SINGLE_WORD tends to drop a leading "1" ("17" -> "7"); SINGLE_LINE keeps it.
+      tessedit_pageseg_mode: PSM.SINGLE_LINE,
     });
 
     const totalRows = hasHeader ? GRID_SIZE + 1 : GRID_SIZE;
     const cellW = outWidth / GRID_SIZE;
     const cellH = outHeight / totalRows;
-    const insetX = cellW * 0.13;
-    const insetY = cellH * 0.13;
+    // Small inset: the digit isolation step discards grid lines itself, and a
+    // wide inset would cut off numbers when the corners are slightly off.
+    const insetX = cellW * 0.05;
+    const insetY = cellH * 0.05;
 
     let completedCells = 0;
 
@@ -107,9 +111,13 @@ export async function scanBingoCardImage({
         );
         thumbnails[key] = thumbnailDataUrl;
 
-        const { data } = await worker.recognize(ocrCanvas);
-        rawGrid[row][col] = parseOcrNumber(data.text);
-        confidences[key] = data.confidence;
+        if (ocrCanvas) {
+          const { data } = await worker.recognize(ocrCanvas);
+          rawGrid[row][col] = parseOcrNumber(data.text);
+          confidences[key] = data.confidence;
+        } else {
+          rawGrid[row][col] = null;
+        }
 
         completedCells += 1;
         onProgress?.({
