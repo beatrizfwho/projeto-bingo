@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
+  Check,
+  Palette,
   Pencil,
   RotateCcw,
   Sparkles,
@@ -12,6 +14,8 @@ import {
 } from "lucide-react";
 import { useBingoGame } from "@/hooks/useBingoGame";
 import { useWakeLock } from "@/hooks/useWakeLock";
+import { useMarkerColor } from "@/hooks/useMarkerColor";
+import { MARKER_COLORS } from "@/features/game/markerColor";
 import { takeUndoTip } from "@/features/game/undoTip";
 import {
   evaluateCardState,
@@ -40,10 +44,17 @@ export function BingoGameScreen() {
     toggleNumber,
     undoLast,
     clearMarks,
+    restoreMarks,
   } = useBingoGame(cardId);
 
   useWakeLock(Boolean(card));
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  // Marcações de antes do "Limpar tudo", enquanto ainda dá para desfazer.
+  const [clearedMarks, setClearedMarks] = useState<number[] | null>(null);
+  const [showClearedToast, setShowClearedToast] = useState(false);
+  const dismissClearedToast = useCallback(() => setShowClearedToast(false), []);
+  const [markerColor, setMarkerColor] = useMarkerColor();
   const [showUndoTip, setShowUndoTip] = useState(false);
   const [confetti, setConfetti] = useState<{ key: number; pieces: number } | null>(
     null
@@ -78,6 +89,9 @@ export function BingoGameScreen() {
   const handleMark = (num: number) => {
     const { ok, wasMarked, before, after } = toggleNumber(num);
     if (!ok || !before || !after) return;
+    // Uma nova jogada encerra a chance de desfazer a limpeza.
+    setClearedMarks(null);
+    setShowClearedToast(false);
     if (!wasMarked) {
       // Desmarcou: nada a comemorar nem a ensinar.
       setShowUndoTip(false);
@@ -106,15 +120,30 @@ export function BingoGameScreen() {
     }
   };
 
+  const handleUndoClear = () => {
+    if (clearedMarks && restoreMarks(clearedMarks)) {
+      setClearedMarks(null);
+      setShowClearedToast(false);
+    }
+  };
+
   const handleUndo = () => {
-    undoLast();
     setShowUndoTip(false);
+    if (clearedMarks && card?.markedNumbers.length === 0) {
+      handleUndoClear();
+      return;
+    }
+    undoLast();
   };
 
   const handleConfirmClear = () => {
-    clearMarks();
+    const { ok, previous } = clearMarks();
     setConfirmClearOpen(false);
     setShowUndoTip(false);
+    if (ok && previous.length > 0) {
+      setClearedMarks(previous);
+      setShowClearedToast(true);
+    }
   };
 
   if (isLoading) {
@@ -154,6 +183,17 @@ export function BingoGameScreen() {
   const errorToast: ToastMessage | null = storageError
     ? { id: "storage-err", text: storageError, tone: "error", durationMs: 6000 }
     : null;
+  const clearedToast: ToastMessage | null =
+    showClearedToast && clearedMarks
+      ? {
+          id: "cleared",
+          text: "Cartela limpa.",
+          actionLabel: "Desfazer",
+          onAction: handleUndoClear,
+          durationMs: 8000,
+        }
+      : null;
+  const canUndo = card.markedNumbers.length > 0 || clearedMarks !== null;
   const completed = evaluation.completedLines;
   const completedMessage =
     completed.length === 1
@@ -169,13 +209,23 @@ export function BingoGameScreen() {
         title={card.name}
         backLabel="Voltar para a tela inicial"
         action={
-          <Link
-            href={`/cartela/nova?editar=${card.id}`}
-            aria-label={`Editar ${card.name}`}
-            className={screenBarButton}
-          >
-            <Pencil className="h-5 w-5" aria-hidden="true" />
-          </Link>
+          <>
+            <button
+              type="button"
+              onClick={() => setColorPickerOpen(true)}
+              aria-label={`Cor do marcador: ${markerColor.label}`}
+              className={screenBarButton}
+            >
+              <Palette className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <Link
+              href={`/cartela/nova?editar=${card.id}`}
+              aria-label={`Editar ${card.name}`}
+              className={screenBarButton}
+            >
+              <Pencil className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </>
         }
       />
 
@@ -245,7 +295,7 @@ export function BingoGameScreen() {
           variant="secondary"
           size="md"
           onClick={handleUndo}
-          disabled={card.markedNumbers.length === 0}
+          disabled={!canUndo}
         >
           <Undo2 className="h-4 w-4" aria-hidden="true" />
           Desfazer
@@ -261,6 +311,54 @@ export function BingoGameScreen() {
           Limpar tudo
         </Button>
       </div>
+
+      {/* Escolha da cor do carimbo */}
+      <Modal
+        open={colorPickerOpen}
+        onClose={() => setColorPickerOpen(false)}
+        title="Cor do marcador"
+        description="Vale para todas as cartelas deste aparelho."
+      >
+        <div role="radiogroup" aria-label="Cor do marcador" className="grid grid-cols-3 gap-2.5">
+          {MARKER_COLORS.map((color) => {
+            const selected = color.id === markerColor.id;
+            return (
+              <button
+                key={color.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  setMarkerColor(color.id);
+                  setColorPickerOpen(false);
+                }}
+                className={`relative flex flex-col items-center gap-1 rounded-xl border-2 bg-paper-card px-2 py-2.5 font-sans text-sm font-semibold text-ink cursor-pointer ${
+                  selected ? "border-ink" : "border-ink/20 hover:border-ink/50"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="carimbo block h-12 w-12"
+                  style={
+                    {
+                      "--marker-color": color.value,
+                      "--cx": "20%",
+                      "--cy": "0%",
+                    } as CSSProperties
+                  }
+                />
+                {color.label}
+                {selected && (
+                  <Check
+                    className="absolute right-1.5 top-1.5 h-4 w-4 stroke-[3]"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </Modal>
 
       {/* Confirm clear modal */}
       <Modal
@@ -290,7 +388,11 @@ export function BingoGameScreen() {
         }
       />
 
-      <Toast toast={errorToast} onDismiss={clearStorageError} />
+      {errorToast ? (
+        <Toast toast={errorToast} onDismiss={clearStorageError} />
+      ) : (
+        <Toast toast={clearedToast} onDismiss={dismissClearedToast} />
+      )}
 
       {confetti && (
         <Confetti
