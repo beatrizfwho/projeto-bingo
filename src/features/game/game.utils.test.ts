@@ -4,6 +4,7 @@ import {
   evaluateCardState,
   formatBingoCall,
   getLastMarkedNumber,
+  getPendingNotices,
   toggleMarkedNumber,
   undoLastMarkedNumber,
 } from "./game.utils";
@@ -78,6 +79,7 @@ describe("game.utils", () => {
     expect(nearFull.isOneAwayFromFullCard).toBe(true);
     expect(nearFull.isFullCard).toBe(false);
     expect(nearFull.oneAwayMessage).toContain("BINGO");
+    expect(getPendingNotices(nearFull).map((n) => n.id)).toEqual(["full-card"]);
 
     // All 24 numbers marked -> BINGO!
     const full = evaluateCardState({
@@ -85,7 +87,23 @@ describe("game.utils", () => {
       markedNumbers: allNumbers,
     });
     expect(full.isFullCard).toBe(true);
-    expect(full.completedLines).toHaveLength(12); // 5 rows + 5 cols + 2 diagonals
+    expect(full.completedLines).toHaveLength(13); // 5 rows + 5 cols + 2 diagonals + corners
+  });
+
+  it("detects the four corners and lists every one-away combination", () => {
+    const numbers = makeValidGrid();
+    // Corners: [0,0]=1, [0,4]=61, [4,0]=5, [4,4]=65
+    const corners = evaluateCardState({ numbers, markedNumbers: [1, 61, 5, 65] });
+    expect(corners.completedLines.map((l) => l.pattern.id)).toContain("corners");
+
+    // Missing 65 closes the corners, the main diagonal and row 4 at once.
+    const marked = [1, 61, 5, 17, 49, 16, 33, 48, 64, 46, 31];
+    const evaluation = evaluateCardState({ numbers, markedNumbers: [...marked, 20, 35, 50] });
+    const notices = getPendingNotices(evaluation);
+    const ids = notices.map((n) => n.id);
+    expect(ids).toEqual(expect.arrayContaining(["corners", "diag-main", "row-4"]));
+    expect(notices.find((n) => n.id === "corners")?.missingNumber).toBe(65);
+    expect(notices.find((n) => n.id === "diag-main")?.missingNumber).toBe(65);
   });
 
   it("formats bingo call with column letter", () => {

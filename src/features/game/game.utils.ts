@@ -9,6 +9,7 @@ import type {
   CellCoordinate,
   GameEvaluation,
   PatternMatchResult,
+  PendingNotice,
   WinPatternDefinition,
 } from "./game.types";
 
@@ -58,12 +59,24 @@ function buildStandardLinePatterns(): WinPatternDefinition[] {
     })),
   });
 
+  const last = GRID_SIZE - 1;
+  patterns.push({
+    id: "corners",
+    kind: "corners",
+    label: "Quatro cantos",
+    cells: [
+      { row: 0, col: 0 },
+      { row: 0, col: last },
+      { row: last, col: 0 },
+      { row: last, col: last },
+    ],
+  });
+
   return patterns;
 }
 
 /**
- * Standard 75-ball line patterns (5 rows, 5 columns, 2 diagonals).
- * Additional patterns (e.g., corners or four-pack) can be appended here in the future.
+ * Standard 75-ball patterns: 5 rows, 5 columns, 2 diagonals and the four corners.
  */
 export const STANDARD_LINE_PATTERNS: readonly WinPatternDefinition[] =
   buildStandardLinePatterns();
@@ -175,6 +188,7 @@ export function evaluateCardState(
   // Evaluate full card (24 markable numbers)
   let totalNumbers = 0;
   let markedCount = 0;
+  const fullCardMissingNumbers: number[] = [];
   for (let row = 0; row < GRID_SIZE; row += 1) {
     for (let col = 0; col < GRID_SIZE; col += 1) {
       if (isFreeCell(row, col)) continue;
@@ -183,6 +197,8 @@ export function evaluateCardState(
         totalNumbers += 1;
         if (markedSet.has(num)) {
           markedCount += 1;
+        } else {
+          fullCardMissingNumbers.push(num);
         }
       }
     }
@@ -203,7 +219,9 @@ export function evaluateCardState(
           ? "uma linha"
           : first.pattern.kind === "column"
             ? "uma coluna"
-            : "uma diagonal";
+            : first.pattern.kind === "corners"
+              ? "os quatro cantos"
+              : "uma diagonal";
       oneAwayMessage = `Falta 1 número para completar ${kindLabel}!`;
     }
   }
@@ -214,6 +232,34 @@ export function evaluateCardState(
     completedCellKeys,
     isFullCard,
     isOneAwayFromFullCard,
+    fullCardMissingNumbers,
     oneAwayMessage,
   };
+}
+
+/**
+ * Every combination that is one number away from completion. When the whole
+ * card is one number away, only that notice is shown (every other pending
+ * combination waits for the same number).
+ */
+export function getPendingNotices(evaluation: GameEvaluation): PendingNotice[] {
+  if (evaluation.isFullCard) return [];
+  if (evaluation.isOneAwayFromFullCard) {
+    return [
+      {
+        id: "full-card",
+        label: "Cartela cheia",
+        missingNumber: evaluation.fullCardMissingNumbers[0],
+      },
+    ];
+  }
+  const notices: PendingNotice[] = [];
+  for (const line of evaluation.oneAwayLines) {
+    notices.push({
+      id: line.pattern.id,
+      label: line.pattern.label,
+      missingNumber: line.missingNumbers[0],
+    });
+  }
+  return notices;
 }
