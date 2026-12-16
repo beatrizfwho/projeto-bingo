@@ -14,7 +14,18 @@ import { Toast, type ToastMessage } from "@/components/ui/Toast";
 
 type FlowStep = "choose" | "manual" | "photo";
 
+/**
+ * Com cacheComponents o Next esconde a rota em vez de desmontá-la, guardando
+ * o estado. A chave bfcacheId recomeça o fluxo a cada entrada nova (link ou
+ * router.push) e só restaura o rascunho no voltar/avançar do navegador, para
+ * uma cartela já salva ou excluída não reaparecer no formulário.
+ */
 export function NewCardFlow() {
+  const { bfcacheId } = useRouter();
+  return <NewCardFlowContent key={bfcacheId} />;
+}
+
+function NewCardFlowContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const modeParam = searchParams.get("modo");

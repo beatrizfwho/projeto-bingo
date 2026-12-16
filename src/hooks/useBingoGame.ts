@@ -65,40 +65,60 @@ export function useBingoGame(cardId: string) {
     };
   }, [loadCard]);
 
+  /**
+   * Parte sempre do que está salvo, não do card da última renderização: toques
+   * seguidos que chegam antes de a tela redesenhar não desfazem uns aos outros.
+   */
+  const readLatestCard = useCallback(
+    (): BingoCard | null => (card ? (getCardById(card.id) ?? card) : null),
+    [card]
+  );
+
   const toggleNumber = useCallback(
-    (num: number): { wasMarked: boolean; ok: boolean } => {
-      if (!card) return { wasMarked: false, ok: false };
+    (
+      num: number
+    ): {
+      wasMarked: boolean;
+      ok: boolean;
+      before: BingoCard | null;
+      after: BingoCard | null;
+    } => {
+      const latest = readLatestCard();
+      if (!latest) {
+        return { wasMarked: false, ok: false, before: null, after: null };
+      }
       const { nextMarked, wasMarked } = toggleMarkedNumber(
-        card.markedNumbers,
+        latest.markedNumbers,
         num
       );
       if (wasMarked) {
         triggerHapticFeedback();
       }
-      const res = updateMarkedNumbers(card.id, nextMarked);
+      const res = updateMarkedNumbers(latest.id, nextMarked);
       if (res.ok && res.data) {
         setCard(res.data);
-        return { wasMarked, ok: true };
+        return { wasMarked, ok: true, before: latest, after: res.data };
       }
       if (res.error) setStorageError(res.error);
-      return { wasMarked, ok: false };
+      return { wasMarked, ok: false, before: latest, after: null };
     },
-    [card]
+    [readLatestCard]
   );
 
   const undoLast = useCallback((): { removed: number | null; ok: boolean } => {
-    if (!card) return { removed: null, ok: false };
-    const { nextMarked, removed } = undoLastMarkedNumber(card.markedNumbers);
+    const latest = readLatestCard();
+    if (!latest) return { removed: null, ok: false };
+    const { nextMarked, removed } = undoLastMarkedNumber(latest.markedNumbers);
     if (removed === null) return { removed: null, ok: false };
 
-    const res = updateMarkedNumbers(card.id, nextMarked);
+    const res = updateMarkedNumbers(latest.id, nextMarked);
     if (res.ok && res.data) {
       setCard(res.data);
       return { removed, ok: true };
     }
     if (res.error) setStorageError(res.error);
     return { removed: null, ok: false };
-  }, [card]);
+  }, [readLatestCard]);
 
   const clearMarks = useCallback((): boolean => {
     if (!card) return false;
