@@ -114,15 +114,15 @@ export function BingoCell({
   return (
     <button
       type="button"
-      // Casa carimbada não responde ao toque: quem desfaz é o botão Desfazer
-      onClick={() => !isMarked && onMark(value)}
+      // Toque marca; tocar de novo numa casa carimbada desmarca
+      onClick={() => onMark(value)}
       aria-pressed={isMarked}
-      aria-disabled={isMarked}
       aria-label={`${columnLetter} ${value}, ${isMarked ? "marcado" : "não marcado"}`}
       className={cn(
         cellClass,
         "focus-visible:z-20 focus-visible:outline-3 focus-visible:outline-riso-blue",
-        isMarked ? "cursor-default" : "cursor-pointer hover:bg-riso-yellow/25"
+        "cursor-pointer",
+        !isMarked && "hover:bg-riso-yellow/25"
       )}
     >
       {content}

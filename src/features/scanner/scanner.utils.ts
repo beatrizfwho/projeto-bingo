@@ -282,15 +282,49 @@ export function warpPerspectiveToCanvas(
   outputWidth = 750,
   outputHeight = 750
 ): HTMLCanvasElement {
+  const naturalW = sourceImage.naturalWidth || sourceImage.width;
+  const naturalH = sourceImage.naturalHeight || sourceImage.height;
+
+  // Phone photos are often 3000–4000 px wide while the warped card is ~1000 px.
+  // Sampling the full-size photo directly would skip most pixels (aliasing,
+  // jagged and noisy digits), so first let the browser downscale it with
+  // proper filtering until the card is only slightly larger than the output.
+  const quadW = Math.max(
+    Math.hypot(
+      (corners[1].x - corners[0].x) * naturalW,
+      (corners[1].y - corners[0].y) * naturalH
+    ),
+    Math.hypot(
+      (corners[2].x - corners[3].x) * naturalW,
+      (corners[2].y - corners[3].y) * naturalH
+    )
+  );
+  const quadH = Math.max(
+    Math.hypot(
+      (corners[3].x - corners[0].x) * naturalW,
+      (corners[3].y - corners[0].y) * naturalH
+    ),
+    Math.hypot(
+      (corners[2].x - corners[1].x) * naturalW,
+      (corners[2].y - corners[1].y) * naturalH
+    )
+  );
+  const downscale = Math.min(
+    1,
+    (1.25 * Math.max(outputWidth / Math.max(quadW, 1), outputHeight / Math.max(quadH, 1)))
+  );
+  const srcW = Math.max(1, Math.round(naturalW * downscale));
+  const srcH = Math.max(1, Math.round(naturalH * downscale));
+
   const srcCanvas = document.createElement("canvas");
-  const srcW = sourceImage.naturalWidth || sourceImage.width;
-  const srcH = sourceImage.naturalHeight || sourceImage.height;
   srcCanvas.width = srcW;
   srcCanvas.height = srcH;
   const srcCtx = srcCanvas.getContext("2d");
   if (!srcCtx) {
     throw new Error("Não foi possível inicializar o Canvas para recorte.");
   }
+  srcCtx.imageSmoothingEnabled = true;
+  srcCtx.imageSmoothingQuality = "high";
   srcCtx.drawImage(sourceImage, 0, 0, srcW, srcH);
   const srcData = srcCtx.getImageData(0, 0, srcW, srcH).data;
 
@@ -355,9 +389,213 @@ export function warpPerspectiveToCanvas(
   return dstCanvas;
 }
 
+export interface DigitBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface IsolatedDigits {
+  /** 1 = ink of the number, 0 = background; same size as the input. */
+  mask: Uint8Array;
+  /** Tight bounding box around the kept components. */
+  box: DigitBox;
+}
+
+/** Otsu's threshold over a grayscale buffer. */
+export function otsuThreshold(gray: Uint8Array): number {
+  const hist = new Array<number>(256).fill(0);
+  for (let i = 0; i < gray.length; i += 1) hist[gray[i]] += 1;
+
+  const total = gray.length;
+  let sumAll = 0;
+  for (let t = 0; t < 256; t += 1) sumAll += t * hist[t];
+
+  let sumBg = 0;
+  let weightBg = 0;
+  let bestVariance = -1;
+  let threshold = 127;
+
+  for (let t = 0; t < 256; t += 1) {
+    weightBg += hist[t];
+    if (weightBg === 0) continue;
+    const weightFg = total - weightBg;
+    if (weightFg === 0) break;
+    sumBg += t * hist[t];
+    const meanBg = sumBg / weightBg;
+    const meanFg = (sumAll - sumBg) / weightFg;
+    const variance = weightBg * weightFg * (meanBg - meanFg) ** 2;
+    if (variance > bestVariance) {
+      bestVariance = variance;
+      threshold = t;
+    }
+  }
+  return threshold;
+}
+
 /**
- * Pre-processes a single cell canvas for OCR:
- * grayscale -> contrast stretch -> adaptive thresholding via integral image.
+ * Finds the printed number inside a grayscale cell crop and drops everything
+ * else (grid lines, cell borders, neighbouring digits cut by the crop, dust).
+ *
+ * - Otsu binarisation, with automatic polarity (light digits on dark cells).
+ * - 8-connected components; components touching the crop edge, tiny specks
+ *   and line-like shapes are discarded.
+ * - Of the rest, keeps the tallest glyph and those of similar height on the
+ *   same line (the other digit of a two-digit number).
+ *
+ * Returns null when the cell has no readable ink.
+ */
+export function isolateCellDigits(
+  gray: Uint8Array,
+  width: number,
+  height: number
+): IsolatedDigits | null {
+  const total = width * height;
+  if (total === 0) return null;
+
+  const threshold = otsuThreshold(gray);
+
+  let darkCount = 0;
+  let darkSum = 0;
+  let lightSum = 0;
+  for (let i = 0; i < total; i += 1) {
+    if (gray[i] <= threshold) {
+      darkCount += 1;
+      darkSum += gray[i];
+    } else {
+      lightSum += gray[i];
+    }
+  }
+  const lightCount = total - darkCount;
+  if (darkCount === 0 || lightCount === 0) return null;
+  // Too little contrast: blank cell or pure noise.
+  if (lightSum / lightCount - darkSum / darkCount < 40) return null;
+
+  // The number covers less of the cell than the background does.
+  const inkIsDark = darkCount <= lightCount;
+  const ink = new Uint8Array(total);
+  for (let i = 0; i < total; i += 1) {
+    const isDark = gray[i] <= threshold;
+    ink[i] = isDark === inkIsDark ? 1 : 0;
+  }
+
+  interface Component {
+    pixels: number[];
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+  }
+
+  const visited = new Uint8Array(total);
+  const components: Component[] = [];
+  const stack: number[] = [];
+
+  for (let start = 0; start < total; start += 1) {
+    if (!ink[start] || visited[start]) continue;
+    const comp: Component = {
+      pixels: [],
+      minX: width,
+      minY: height,
+      maxX: -1,
+      maxY: -1,
+    };
+    visited[start] = 1;
+    stack.push(start);
+    while (stack.length > 0) {
+      const p = stack.pop() as number;
+      comp.pixels.push(p);
+      const px = p % width;
+      const py = (p - px) / width;
+      if (px < comp.minX) comp.minX = px;
+      if (px > comp.maxX) comp.maxX = px;
+      if (py < comp.minY) comp.minY = py;
+      if (py > comp.maxY) comp.maxY = py;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        const ny = py + dy;
+        if (ny < 0 || ny >= height) continue;
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = px + dx;
+          if (nx < 0 || nx >= width) continue;
+          const n = ny * width + nx;
+          if (ink[n] && !visited[n]) {
+            visited[n] = 1;
+            stack.push(n);
+          }
+        }
+      }
+    }
+    components.push(comp);
+  }
+
+  const candidates = components.filter((c) => {
+    const w = c.maxX - c.minX + 1;
+    const h = c.maxY - c.minY + 1;
+    const touchesEdge =
+      c.minX === 0 || c.minY === 0 || c.maxX === width - 1 || c.maxY === height - 1;
+    if (touchesEdge) return false;
+    if (c.pixels.length < total * 0.002) return false;
+    if (w > width * 0.85 || h > height * 0.85) return false;
+    if (h < height * 0.12) return false;
+    return true;
+  });
+  if (candidates.length === 0) return null;
+
+  // Anchor on the tallest glyph closest to the centre of the cell.
+  const cx = width / 2;
+  const cy = height / 2;
+  const maxH = Math.max(...candidates.map((c) => c.maxY - c.minY + 1));
+  const anchor = candidates
+    .filter((c) => c.maxY - c.minY + 1 >= maxH * 0.8)
+    .sort((a, b) => {
+      const da = Math.hypot((a.minX + a.maxX) / 2 - cx, (a.minY + a.maxY) / 2 - cy);
+      const db = Math.hypot((b.minX + b.maxX) / 2 - cx, (b.minY + b.maxY) / 2 - cy);
+      return da - db;
+    })[0];
+  const anchorH = anchor.maxY - anchor.minY + 1;
+
+  const kept = candidates.filter((c) => {
+    if (c === anchor) return true;
+    const h = c.maxY - c.minY + 1;
+    if (h < anchorH * 0.5) return false;
+    const overlap =
+      Math.min(c.maxY, anchor.maxY) - Math.max(c.minY, anchor.minY) + 1;
+    if (overlap < Math.min(h, anchorH) * 0.5) return false;
+    // Must be next to the anchor (the other digit), not across the cell.
+    const gap = Math.max(c.minX - anchor.maxX, anchor.minX - c.maxX);
+    return gap < anchorH * 0.8;
+  });
+
+  const mask = new Uint8Array(total);
+  const box = { minX: width, minY: height, maxX: -1, maxY: -1 };
+  for (const c of kept) {
+    for (const p of c.pixels) mask[p] = 1;
+    box.minX = Math.min(box.minX, c.minX);
+    box.minY = Math.min(box.minY, c.minY);
+    box.maxX = Math.max(box.maxX, c.maxX);
+    box.maxY = Math.max(box.maxY, c.maxY);
+  }
+
+  return {
+    mask,
+    box: {
+      x: box.minX,
+      y: box.minY,
+      width: box.maxX - box.minX + 1,
+      height: box.maxY - box.minY + 1,
+    },
+  };
+}
+
+/** Digit height, in pixels, handed to Tesseract (its sweet spot is ~30–60 px). */
+const OCR_DIGIT_HEIGHT = 48;
+const OCR_PADDING = 24;
+
+/**
+ * Pre-processes a single cell for OCR: isolates the number, crops it tightly
+ * and redraws it black on white at a fixed height.
+ * `ocrCanvas` is null when the cell has no readable ink.
  */
 export function preprocessCellCanvas(
   sourceCanvas: HTMLCanvasElement,
@@ -365,9 +603,7 @@ export function preprocessCellCanvas(
   sy: number,
   sw: number,
   sh: number
-): { ocrCanvas: HTMLCanvasElement; thumbnailDataUrl: string } {
-  const targetSize = 140;
-
+): { ocrCanvas: HTMLCanvasElement | null; thumbnailDataUrl: string } {
   // Color/clean thumbnail for user review
   const thumbCanvas = document.createElement("canvas");
   thumbCanvas.width = 96;
@@ -380,85 +616,68 @@ export function preprocessCellCanvas(
   }
   const thumbnailDataUrl = thumbCanvas.toDataURL("image/jpeg", 0.78);
 
-  // Preprocessed canvas for Tesseract with white padding border
-  const pad = 16;
-  const inner = targetSize - pad * 2;
+  const w = Math.max(1, Math.round(sw));
+  const h = Math.max(1, Math.round(sh));
+  const cropCanvas = document.createElement("canvas");
+  cropCanvas.width = w;
+  cropCanvas.height = h;
+  const cropCtx = cropCanvas.getContext("2d");
+  if (!cropCtx) {
+    return { ocrCanvas: null, thumbnailDataUrl };
+  }
+  cropCtx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, w, h);
+  const cropData = cropCtx.getImageData(0, 0, w, h).data;
+
+  const gray = new Uint8Array(w * h);
+  for (let i = 0; i < gray.length; i += 1) {
+    const idx = i * 4;
+    gray[i] = Math.round(
+      0.299 * cropData[idx] + 0.587 * cropData[idx + 1] + 0.114 * cropData[idx + 2]
+    );
+  }
+
+  const isolated = isolateCellDigits(gray, w, h);
+  if (!isolated) {
+    return { ocrCanvas: null, thumbnailDataUrl };
+  }
+
+  const { mask, box } = isolated;
+
+  // Black-on-white bitmap of just the number.
+  const glyphCanvas = document.createElement("canvas");
+  glyphCanvas.width = box.width;
+  glyphCanvas.height = box.height;
+  const glyphCtx = glyphCanvas.getContext("2d");
+  if (!glyphCtx) {
+    return { ocrCanvas: null, thumbnailDataUrl };
+  }
+  const glyph = glyphCtx.createImageData(box.width, box.height);
+  for (let y = 0; y < box.height; y += 1) {
+    for (let x = 0; x < box.width; x += 1) {
+      const v = mask[(box.y + y) * w + box.x + x] ? 0 : 255;
+      const idx = (y * box.width + x) * 4;
+      glyph.data[idx] = v;
+      glyph.data[idx + 1] = v;
+      glyph.data[idx + 2] = v;
+      glyph.data[idx + 3] = 255;
+    }
+  }
+  glyphCtx.putImageData(glyph, 0, 0);
+
+  const scale = OCR_DIGIT_HEIGHT / box.height;
+  const outW = Math.max(1, Math.round(box.width * scale));
   const ocrCanvas = document.createElement("canvas");
-  ocrCanvas.width = targetSize;
-  ocrCanvas.height = targetSize;
+  ocrCanvas.width = outW + OCR_PADDING * 2;
+  ocrCanvas.height = OCR_DIGIT_HEIGHT + OCR_PADDING * 2;
   const ctx = ocrCanvas.getContext("2d");
   if (!ctx) {
-    return { ocrCanvas, thumbnailDataUrl };
+    return { ocrCanvas: null, thumbnailDataUrl };
   }
-
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, targetSize, targetSize);
-  ctx.drawImage(sourceCanvas, sx, sy, sw, sh, pad, pad, inner, inner);
+  ctx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(glyphCanvas, OCR_PADDING, OCR_PADDING, outW, OCR_DIGIT_HEIGHT);
 
-  const img = ctx.getImageData(0, 0, targetSize, targetSize);
-  const data = img.data;
-  const totalPixels = targetSize * targetSize;
-  const gray = new Uint8Array(totalPixels);
-
-  let minVal = 255;
-  let maxVal = 0;
-
-  for (let i = 0; i < totalPixels; i += 1) {
-    const idx = i * 4;
-    const lum = Math.round(
-      0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]
-    );
-    gray[i] = lum;
-    if (lum < minVal) minVal = lum;
-    if (lum > maxVal) maxVal = lum;
-  }
-
-  // Contrast normalization
-  const range = Math.max(1, maxVal - minVal);
-  for (let i = 0; i < totalPixels; i += 1) {
-    gray[i] = Math.round(((gray[i] - minVal) * 255) / range);
-  }
-
-  // Build integral image for fast local adaptive thresholding
-  const w = targetSize;
-  const h = targetSize;
-  const integral = new Int32Array((w + 1) * (h + 1));
-
-  for (let y = 1; y <= h; y += 1) {
-    let rowSum = 0;
-    for (let x = 1; x <= w; x += 1) {
-      rowSum += gray[(y - 1) * w + (x - 1)];
-      integral[y * (w + 1) + x] = integral[(y - 1) * (w + 1) + x] + rowSum;
-    }
-  }
-
-  const radius = 14;
-  const bias = 14;
-
-  for (let y = 0; y < h; y += 1) {
-    const y1 = Math.max(0, y - radius);
-    const y2 = Math.min(h - 1, y + radius);
-    for (let x = 0; x < w; x += 1) {
-      const x1 = Math.max(0, x - radius);
-      const x2 = Math.min(w - 1, x + radius);
-      const count = (x2 - x1 + 1) * (y2 - y1 + 1);
-      const sum =
-        integral[(y2 + 1) * (w + 1) + (x2 + 1)] -
-        integral[y1 * (w + 1) + (x2 + 1)] -
-        integral[(y2 + 1) * (w + 1) + x1] +
-        integral[y1 * (w + 1) + x1];
-      const localMean = sum / count;
-      const pixel = gray[y * w + x];
-      const bw = pixel < localMean - bias ? 0 : 255;
-
-      const idx = (y * w + x) * 4;
-      data[idx] = bw;
-      data[idx + 1] = bw;
-      data[idx + 2] = bw;
-      data[idx + 3] = 255;
-    }
-  }
-
-  ctx.putImageData(img, 0, 0);
   return { ocrCanvas, thumbnailDataUrl };
 }

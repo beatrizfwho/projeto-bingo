@@ -1,4 +1,9 @@
-export type WinPatternKind = "row" | "column" | "diagonal" | "full_card";
+export type WinPatternKind =
+  | "row"
+  | "column"
+  | "diagonal"
+  | "corners"
+  | "full_card";
 
 export interface CellCoordinate {
   row: number;
@@ -27,5 +32,14 @@ export interface GameEvaluation {
   completedCellKeys: Set<string>;
   isFullCard: boolean;
   isOneAwayFromFullCard: boolean;
+  /** Numbers still unmarked on the whole card. */
+  fullCardMissingNumbers: number[];
   oneAwayMessage: string | null;
+}
+
+/** One "falta 1 número" notice shown under the card. */
+export interface PendingNotice {
+  id: string;
+  label: string;
+  missingNumber: number;
 }

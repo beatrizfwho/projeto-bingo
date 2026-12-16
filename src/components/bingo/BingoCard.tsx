@@ -39,7 +39,7 @@ export function BingoCardBoard({
     <section
       aria-label="Cartela de bingo"
       // A largura também respeita a altura da tela, para caber sem rolagem
-      className="print-sheet relative mx-auto w-full max-w-[min(32rem,calc((100dvh-16rem)/1.17))] p-3"
+      className="print-sheet relative mx-auto w-full max-w-[min(32rem,calc((100dvh-20rem)/1.17))] p-3"
     >
       <div className="border-2 border-ink [container-type:inline-size]">
         {/* Cabeçalho B-I-N-G-O, cada letra com um pincel */}

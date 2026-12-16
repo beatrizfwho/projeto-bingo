@@ -13,7 +13,9 @@ import {
 import { useBingoGame } from "@/hooks/useBingoGame";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { takeUndoTip } from "@/features/game/undoTip";
+import { formatBingoCall, getPendingNotices } from "@/features/game/game.utils";
 import { BingoCardBoard } from "./BingoCard";
+import { Confetti } from "./Confetti";
 import { ScreenBar, screenBarButton } from "@/components/layout/ScreenBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -39,6 +41,9 @@ export function BingoGameScreen() {
   useWakeLock(Boolean(card));
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [showUndoTip, setShowUndoTip] = useState(false);
+  const [confetti, setConfetti] = useState<{ key: number; pieces: number } | null>(
+    null
+  );
 
   useEffect(() => {
     if (!showUndoTip) return;
@@ -47,7 +52,30 @@ export function BingoGameScreen() {
   }, [showUndoTip]);
 
   const handleMark = (num: number) => {
-    if (toggleNumber(num).ok && takeUndoTip()) setShowUndoTip(true);
+    const completesCard =
+      evaluation?.isOneAwayFromFullCard === true &&
+      evaluation.fullCardMissingNumbers[0] === num;
+    const completesCombination =
+      evaluation?.oneAwayLines.some((line) => line.missingNumbers[0] === num) ??
+      false;
+    const { ok, wasMarked } = toggleNumber(num);
+    if (!ok) return;
+    if (!wasMarked) {
+      // Desmarcou: nada a comemorar nem a ensinar.
+      setShowUndoTip(false);
+      return;
+    }
+    if (completesCard || completesCombination) {
+      setConfetti((prev) => ({
+        key: (prev?.key ?? 0) + 1,
+        pieces: completesCard ? 180 : 70,
+      }));
+    }
+    if (completesCard) {
+      setShowUndoTip(false);
+    } else if (takeUndoTip()) {
+      setShowUndoTip(true);
+    }
   };
 
   const handleUndo = () => {
@@ -98,7 +126,14 @@ export function BingoGameScreen() {
   const errorToast: ToastMessage | null = storageError
     ? { id: "storage-err", text: storageError, tone: "error", durationMs: 6000 }
     : null;
-  const lineCount = evaluation.completedLines.length;
+  const completed = evaluation.completedLines;
+  const completedMessage =
+    completed.length === 1
+      ? completed[0].pattern.kind === "corners"
+        ? "Quatro cantos fechados!"
+        : `${completed[0].pattern.label} fechada!`
+      : `${completed.length} combinações fechadas!`;
+  const pendingNotices = getPendingNotices(evaluation);
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-lg flex-col gap-3">
@@ -116,10 +151,11 @@ export function BingoGameScreen() {
         }
       />
 
-      {/* Recado da partida: um lugar fixo só, para a cartela não pular */}
+      {/* Recado da partida. Ocupa o mesmo espaço flexível que os avisos de
+          baixo, para a cartela ficar no centro e não pular. */}
       <div
         aria-live="polite"
-        className="my-auto flex h-16 shrink-0 items-center justify-center text-center font-display text-xl leading-none"
+        className="flex min-h-16 flex-1 basis-0 items-end justify-center text-center font-display text-xl leading-none"
       >
         {evaluation.isFullCard ? (
           <p className="cut inked animate-celebrate w-full bg-riso-green px-4 py-3 text-3xl text-paper-card">
@@ -127,15 +163,11 @@ export function BingoGameScreen() {
           </p>
         ) : showUndoTip ? (
           <p className="cut inked animate-celebrate w-full bg-riso-blue px-4 py-4 text-paper-card">
-            Errou? Toque em Desfazer
+            Errou? Toque no número de novo
           </p>
-        ) : evaluation.oneAwayMessage ? (
-          <p className="cut inked animate-celebrate w-full bg-riso-yellow px-3 py-3 text-ink">
-            {evaluation.oneAwayMessage}
-          </p>
-        ) : lineCount > 0 ? (
+        ) : completed.length > 0 ? (
           <p className="cut inked animate-celebrate w-full bg-riso-green px-4 py-4 text-paper-card">
-            {lineCount === 1 ? "Uma linha fechada!" : `${lineCount} linhas fechadas!`}
+            {completedMessage}
           </p>
         ) : (
           <p className="-rotate-3 font-script text-4xl text-riso-blue">Boa sorte!</p>
@@ -150,8 +182,37 @@ export function BingoGameScreen() {
         onMarkNumber={handleMark}
       />
 
+      {/* Um aviso para cada combinação que está a 1 número de fechar */}
+      <div
+        aria-live="polite"
+        aria-label="Combinações a um número de fechar"
+        className="min-h-16 flex-1 basis-0 overflow-y-auto"
+      >
+        {pendingNotices.length > 0 && (
+          <ul className="grid grid-cols-2 gap-2 p-0.5">
+            {pendingNotices.map((notice) => (
+              <li
+                key={notice.id}
+                className={`cut inked animate-celebrate flex flex-col px-3 py-1.5 ${
+                  notice.id === "full-card"
+                    ? "col-span-2 bg-riso-red text-paper-card"
+                    : "bg-riso-yellow text-ink"
+                }`}
+              >
+                <span className="font-sans text-xs font-semibold uppercase tracking-wide">
+                  {notice.label}
+                </span>
+                <span className="font-sans text-lg font-bold leading-tight">
+                  Falta o {formatBingoCall(notice.missingNumber)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {/* Quick match actions */}
-      <div className="mt-auto grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5">
         <Button
           variant="secondary"
           size="md"
@@ -202,6 +263,14 @@ export function BingoGameScreen() {
       />
 
       <Toast toast={errorToast} onDismiss={clearStorageError} />
+
+      {confetti && (
+        <Confetti
+          burstKey={confetti.key}
+          pieces={confetti.pieces}
+          onDone={() => setConfetti(null)}
+        />
+      )}
     </div>
   );
 }
