@@ -120,16 +120,42 @@ export function useBingoGame(cardId: string) {
     return { removed: null, ok: false };
   }, [readLatestCard]);
 
-  const clearMarks = useCallback((): boolean => {
-    if (!card) return false;
-    const res = clearMarkedNumbers(card.id);
+  /** Limpa a cartela e devolve as marcações que havia, para poder desfazer. */
+  const clearMarks = useCallback((): { ok: boolean; previous: number[] } => {
+    const latest = readLatestCard();
+    if (!latest) return { ok: false, previous: [] };
+    const previous = [...latest.markedNumbers];
+    const res = clearMarkedNumbers(latest.id);
     if (res.ok && res.data) {
       setCard(res.data);
-      return true;
+      return { ok: true, previous };
     }
     if (res.error) setStorageError(res.error);
-    return false;
-  }, [card]);
+    return { ok: false, previous };
+  }, [readLatestCard]);
+
+  /**
+   * Volta as marcações de antes da limpeza, na ordem original, mantendo
+   * números marcados depois dela.
+   */
+  const restoreMarks = useCallback(
+    (previous: number[]): boolean => {
+      const latest = readLatestCard();
+      if (!latest) return false;
+      const restored = [
+        ...previous,
+        ...latest.markedNumbers.filter((n) => !previous.includes(n)),
+      ];
+      const res = updateMarkedNumbers(latest.id, restored);
+      if (res.ok && res.data) {
+        setCard(res.data);
+        return true;
+      }
+      if (res.error) setStorageError(res.error);
+      return false;
+    },
+    [readLatestCard]
+  );
 
   const evaluation = useMemo(
     () => (card ? evaluateCardState(card) : null),
@@ -151,5 +177,6 @@ export function useBingoGame(cardId: string) {
     toggleNumber,
     undoLast,
     clearMarks,
+    restoreMarks,
   };
 }

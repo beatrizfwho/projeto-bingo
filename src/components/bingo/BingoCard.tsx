@@ -1,6 +1,8 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import type { BingoGrid } from "@/features/cards/card.types";
+import { useMarkerColor } from "@/hooks/useMarkerColor";
 import {
   BINGO_COLUMNS,
   GRID_SIZE,
@@ -34,12 +36,14 @@ export function BingoCardBoard({
   onMarkNumber,
 }: BingoCardBoardProps) {
   const markedSet = new Set(markedNumbers);
+  const [markerColor] = useMarkerColor();
 
   return (
     <section
       aria-label="Cartela de bingo"
       // A largura também respeita a altura da tela, para caber sem rolagem
       className="print-sheet relative mx-auto w-full max-w-[min(32rem,calc((100dvh-20rem)/1.17))] p-3"
+      style={{ "--marker-color": markerColor.value } as CSSProperties}
     >
       <div className="border-2 border-ink [container-type:inline-size]">
         {/* Cabeçalho B-I-N-G-O, cada letra com um pincel */}

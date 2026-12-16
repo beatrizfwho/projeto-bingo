@@ -120,7 +120,8 @@ body {
 
 /* Carimbo gasto: 18 marcas reais num sprite 6 x 3, usado como máscara */
 .carimbo {
-  background-color: #f23c28;
+  /* Cor escolhida pelo jogador (BingoCardBoard define --marker-color) */
+  background-color: var(--marker-color, #f23c28);
   mix-blend-mode: multiply;
   -webkit-mask: url("/textures/carimbos.webp") var(--cx, 0%) var(--cy, 0%) / 600% 300% no-repeat;
   mask: url("/textures/carimbos.webp") var(--cx, 0%) var(--cy, 0%) / 600% 300% no-repeat;

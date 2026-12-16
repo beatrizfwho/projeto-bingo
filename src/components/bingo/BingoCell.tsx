@@ -18,6 +18,9 @@ export interface BingoCellProps {
   onMark?: (value: number) => void;
 }
 
+/** Tinta dos carimbos que fazem parte de uma combinação fechada. */
+const COMPLETED_MARKER_COLOR = "#2fa85c";
+
 /** Carimbos mais cheios do sprite 6 x 3: os muito falhados somem atrás do número. */
 const STAMPS = [1, 3, 4, 6, 8, 10, 13, 16, 17];
 
@@ -60,7 +63,7 @@ export function BingoCell({
         role="img"
         aria-label="Casa livre, sempre marcada"
         className={cn(
-          "inked flex aspect-square items-center justify-center bg-riso-yellow select-none",
+          "inked flex aspect-square items-center justify-center select-none",
           lines
         )}
       >
@@ -71,8 +74,7 @@ export function BingoCell({
 
   const cellClass = cn(
     "relative isolate flex aspect-square w-full items-center justify-center select-none",
-    lines,
-    isInCompletedLine && "bg-riso-yellow/80"
+    lines
   );
 
   const content = (
@@ -80,7 +82,13 @@ export function BingoCell({
       {isMarked && (
         <span
           aria-hidden="true"
-          style={stampStyle(value)}
+          style={{
+            ...stampStyle(value),
+            // Combinação fechada: carimbo verde, qualquer que seja a cor escolhida
+            ...(isInCompletedLine
+              ? ({ "--marker-color": COMPLETED_MARKER_COLOR } as CSSProperties)
+              : {}),
+          }}
           className="carimbo animate-stamp pointer-events-none absolute -inset-[2%]"
         />
       )}

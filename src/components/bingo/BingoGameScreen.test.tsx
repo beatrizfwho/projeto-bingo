@@ -47,6 +47,15 @@ function cellButton(container: HTMLElement, value: number): HTMLButtonElement {
   return button as HTMLButtonElement;
 }
 
+function buttonByText(text: string): HTMLButtonElement {
+  const matches = Array.from(document.querySelectorAll("button")).filter(
+    (b) => b.textContent?.trim() === text
+  );
+  const button = matches.at(-1);
+  if (!button) throw new Error(`Botão "${text}" não encontrado`);
+  return button as HTMLButtonElement;
+}
+
 function storedMarks(): number[] {
   return [...(getCardById("cartela-teste")?.markedNumbers ?? [])].sort((a, b) => a - b);
 }
@@ -140,5 +149,73 @@ describe("BingoGameScreen: desmarcar rápido", () => {
       cellButton(container, 65).click();
     });
     expect(playCount).toBe(1);
+  });
+});
+
+describe("BingoGameScreen: desfazer a limpeza", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const marks = [61, 1, 17, 49, 20];
+
+  beforeEach(async () => {
+    localStorage.clear();
+    vi.stubGlobal(
+      "Audio",
+      class {
+        preload = "";
+        currentTime = 0;
+        play() {
+          return Promise.resolve();
+        }
+        pause() {}
+      }
+    );
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    seedCard(marks);
+    await act(async () => {
+      root.render(<BingoGameScreen />);
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    await act(async () => buttonByText("Limpar tudo").click());
+    await act(async () => buttonByText("Limpar marcações").click());
+    expect(getCardById("cartela-teste")?.markedNumbers).toEqual([]);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it("restaura as marcações, na ordem, pelo aviso", async () => {
+    expect(document.body.textContent).toContain("Cartela limpa.");
+    // Último "Desfazer" do documento é o do aviso (o outro é o botão da tela).
+    await act(async () => buttonByText("Desfazer").click());
+    expect(getCardById("cartela-teste")?.markedNumbers).toEqual(marks);
+    expect(document.body.textContent).not.toContain("Cartela limpa.");
+  });
+
+  it("restaura pelo botão Desfazer da tela, mesmo depois do aviso sumir", async () => {
+    const screenUndo = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Desfazer"
+    ) as HTMLButtonElement;
+    expect(screenUndo.disabled).toBe(false);
+    await act(async () => screenUndo.click());
+    expect(getCardById("cartela-teste")?.markedNumbers).toEqual(marks);
+  });
+
+  it("marcar um número novo encerra a chance de desfazer a limpeza", async () => {
+    await act(async () => cellButton(container, 2).click());
+    expect(document.body.textContent).not.toContain("Cartela limpa.");
+    const screenUndo = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Desfazer"
+    ) as HTMLButtonElement;
+    await act(async () => screenUndo.click());
+    // O Desfazer volta a ser o de sempre: tira só o último número marcado.
+    expect(getCardById("cartela-teste")?.markedNumbers).toEqual([]);
   });
 });
