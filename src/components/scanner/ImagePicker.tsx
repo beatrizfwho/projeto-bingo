@@ -148,7 +148,13 @@ export function ImagePicker({
       </div>
 
       <div className="text-center">
-        <Button variant="ghost" onClick={onFallbackManual}>
+        {/* Pode quebrar em duas linhas: em telas estreitas a frase não cabe numa só */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onFallbackManual}
+          className="max-w-full py-2 text-center leading-tight"
+        >
           Prefere digitar? Preencher manualmente
         </Button>
       </div>
