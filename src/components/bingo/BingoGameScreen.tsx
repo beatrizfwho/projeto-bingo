@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -13,7 +13,11 @@ import {
 import { useBingoGame } from "@/hooks/useBingoGame";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { takeUndoTip } from "@/features/game/undoTip";
-import { formatBingoCall, getPendingNotices } from "@/features/game/game.utils";
+import {
+  evaluateCardState,
+  formatBingoCall,
+  getPendingNotices,
+} from "@/features/game/game.utils";
 import { BingoCardBoard } from "./BingoCard";
 import { Confetti } from "./Confetti";
 import { ScreenBar, screenBarButton } from "@/components/layout/ScreenBar";
@@ -45,6 +49,26 @@ export function BingoGameScreen() {
     null
   );
 
+  // Som da cartela cheia, carregado antes para tocar sem atraso no toque.
+  const bingoAudioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    const audio = new Audio("/audio-bingo.mp3");
+    audio.preload = "auto";
+    bingoAudioRef.current = audio;
+    return () => {
+      audio.pause();
+      bingoAudioRef.current = null;
+    };
+  }, []);
+
+  const playBingoSound = () => {
+    const audio = bingoAudioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    // Pode falhar se o navegador bloquear o áudio; a festa segue sem som.
+    audio.play().catch(() => {});
+  };
+
   useEffect(() => {
     if (!showUndoTip) return;
     const timeout = window.setTimeout(() => setShowUndoTip(false), 8000);
@@ -52,19 +76,22 @@ export function BingoGameScreen() {
   }, [showUndoTip]);
 
   const handleMark = (num: number) => {
-    const completesCard =
-      evaluation?.isOneAwayFromFullCard === true &&
-      evaluation.fullCardMissingNumbers[0] === num;
-    const completesCombination =
-      evaluation?.oneAwayLines.some((line) => line.missingNumbers[0] === num) ??
-      false;
-    const { ok, wasMarked } = toggleNumber(num);
-    if (!ok) return;
+    const { ok, wasMarked, before, after } = toggleNumber(num);
+    if (!ok || !before || !after) return;
     if (!wasMarked) {
       // Desmarcou: nada a comemorar nem a ensinar.
       setShowUndoTip(false);
       return;
     }
+    // Compara antes e depois deste toque (e não a tela), para comemorar certo
+    // mesmo com toques seguidos.
+    const prevEval = evaluateCardState(before);
+    const nextEval = evaluateCardState(after);
+    const completesCard = !prevEval.isFullCard && nextEval.isFullCard;
+    const closedBefore = new Set(prevEval.completedLines.map((l) => l.pattern.id));
+    const completesCombination = nextEval.completedLines.some(
+      (l) => !closedBefore.has(l.pattern.id)
+    );
     if (completesCard || completesCombination) {
       setConfetti((prev) => ({
         key: (prev?.key ?? 0) + 1,
@@ -72,6 +99,7 @@ export function BingoGameScreen() {
       }));
     }
     if (completesCard) {
+      playBingoSound();
       setShowUndoTip(false);
     } else if (takeUndoTip()) {
       setShowUndoTip(true);
